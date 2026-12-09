@@ -38,10 +38,11 @@ if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
 }
 
 // Connect to MongoDB
-connectDB();
+const dbReady = connectDB();
 mongoose.connection.once('open', () => ensureDefaultTariffs().catch((e) => console.error('Could not create default tariffs:', e.message)));
 
 const app = express();
+app.use(async (req, res, next) => { try { await dbReady; next(); } catch (e) { next(e); } });
 app.set('trust proxy', 1); // behind Render's proxy (correct client IPs for rate limiting)
 
 // ── Middleware ────────────────────────────────────────────────────────────────
