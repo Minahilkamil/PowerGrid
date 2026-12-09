@@ -54,21 +54,21 @@ export default function EmployeeFieldServicePage() {
                   key={v.id} 
                   onClick={() => setSelectedVisit(v)}
                   style={{ 
-                    padding: '1rem', border: '1px solid #f1f5f9', borderRadius: '12px', cursor: 'pointer',
-                    background: selectedVisit?.id === v.id ? '#eff6ff' : 'white',
-                    borderColor: selectedVisit?.id === v.id ? '#3b82f6' : '#f1f5f9',
+                    padding: '1rem', border: '1px solid #EEF2EF', borderRadius: '12px', cursor: 'pointer',
+                    background: selectedVisit?.id === v.id ? '#EEF2EF' : 'white',
+                    borderColor: selectedVisit?.id === v.id ? '#0B5563' : '#EEF2EF',
                     transition: 'all 0.2s'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                    <span style={{ fontWeight: 700, color: '#1e40af' }}>{v.id}</span>
+                    <span style={{ fontWeight: 700, color: '#0B5563' }}>{v.id}</span>
                     <Badge value={v.status} />
                   </div>
                   <div style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{v.purpose}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <div style={{ fontSize: '0.85rem', color: '#52616C', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <FiMapPin size={12} /> {v.area}
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#3b82f6', marginTop: '0.5rem', fontWeight: 600 }}>
+                  <div style={{ fontSize: '0.8rem', color: '#0B5563', marginTop: '0.5rem', fontWeight: 600 }}>
                     <FiNavigation size={12} /> Scheduled: {v.time}
                   </div>
                 </div>
@@ -84,31 +84,31 @@ export default function EmployeeFieldServicePage() {
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '2rem' }}>
                 <div>
                   <h2 style={{ margin: 0 }}>{selectedVisit.purpose}</h2>
-                  <p style={{ color: '#64748b', margin: '4px 0' }}>{selectedVisit.id} • {selectedVisit.consumer}</p>
+                  <p style={{ color: '#52616C', margin: '4px 0' }}>{selectedVisit.id} • {selectedVisit.consumer}</p>
                 </div>
                 <Badge value={selectedVisit.priority} />
               </div>
 
               <div className="info-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
                 <div className="info-item">
-                  <label style={{ color: '#64748b', fontSize: '0.8rem', display: 'block', marginBottom: '4px' }}>Site Address</label>
+                  <label style={{ color: '#52616C', fontSize: '0.8rem', display: 'block', marginBottom: '4px' }}>Site Address</label>
                   <div style={{ fontWeight: 500 }}><FiMapPin className="text-blue" /> {selectedVisit.address}</div>
                 </div>
                 <div className="info-item">
-                  <label style={{ color: '#64748b', fontSize: '0.8rem', display: 'block', marginBottom: '4px' }}>Contact</label>
+                  <label style={{ color: '#52616C', fontSize: '0.8rem', display: 'block', marginBottom: '4px' }}>Contact</label>
                   <div style={{ fontWeight: 500 }}><FiPhone className="text-blue" /> +92 300 1234567</div>
                 </div>
               </div>
 
-              <div className="reporting-tools" style={{ borderTop: '1px solid #f1f5f9', paddingTop: '2rem' }}>
+              <div className="reporting-tools" style={{ borderTop: '1px solid #EEF2EF', paddingTop: '2rem' }}>
                 <h4 style={{ marginBottom: '1.5rem' }}>Field Reporting Tools</h4>
                 <div className="tools-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
-                  <div style={{ border: '2px dashed #e2e8f0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer' }}>
-                    <FiCamera size={24} color="#64748b" style={{ marginBottom: '0.5rem' }} />
+                  <div style={{ border: '2px dashed #EEF2EF', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer' }}>
+                    <FiCamera size={24} color="#52616C" style={{ marginBottom: '0.5rem' }} />
                     <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>Upload Site Photo</div>
                   </div>
-                  <div style={{ border: '2px dashed #e2e8f0', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer' }}>
-                    <FiFileText size={24} color="#64748b" style={{ marginBottom: '0.5rem' }} />
+                  <div style={{ border: '2px dashed #EEF2EF', borderRadius: '12px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer' }}>
+                    <FiFileText size={24} color="#52616C" style={{ marginBottom: '0.5rem' }} />
                     <div style={{ fontSize: '0.85rem', fontWeight: 500 }}>Site Observation</div>
                   </div>
                 </div>
@@ -124,7 +124,7 @@ export default function EmployeeFieldServicePage() {
                       <FiCheckCircle /> Complete Visit
                     </button>
                   ) : (
-                    <button className="btn-secondary" style={{ flex: 1, color: '#10b981' }} disabled>
+                    <button className="btn-secondary" style={{ flex: 1, color: '#2F7D57' }} disabled>
                       <FiCheckCircle /> Visit Completed
                     </button>
                   )}
@@ -135,7 +135,7 @@ export default function EmployeeFieldServicePage() {
               </div>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '4rem 2rem', color: '#94a3b8' }}>
+            <div style={{ textAlign: 'center', padding: '4rem 2rem', color: '#7B8A94' }}>
               <FiNavigation size={48} style={{ marginBottom: '1rem', opacity: 0.5 }} />
               <h3>Select a visit from the schedule to view details and report.</h3>
             </div>

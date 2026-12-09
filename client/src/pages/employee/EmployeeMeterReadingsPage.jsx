@@ -1,207 +1,171 @@
-import React, { useState, useRef } from 'react';
-import { 
-  FiActivity, FiSearch, FiCamera, FiMapPin, 
-  FiCheckCircle, FiAlertCircle, FiClock, FiUser, FiX
-} from 'react-icons/fi';
-import toast from 'react-hot-toast';
-import Table from '../../components/Table.jsx';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { meterAPI } from '../../services/api.js';
 import Modal from '../../components/Modal.jsx';
+import { day, MONTHS_LONG } from '../../utils/format.js';
+import { FiSearch } from 'react-icons/fi';
+import toast from 'react-hot-toast';
 
 export default function EmployeeMeterReadingsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState('due');
+  const [due, setDue] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [mine, setMine] = useState({ rows: [], page: 1, pages: 1 });
   const [search, setSearch] = useState('');
-  const fileInputRef = useRef(null);
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [preview, setPreview] = useState(null);
-  
-  const [readings, setReadings] = useState([
-    { id: 'RDG-101', meter: 'ME-89021', consumer: 'Aslam Khan', reading: '45600', units: '370', date: '2024-05-24', status: 'verified' },
-    { id: 'RDG-102', meter: 'ME-89055', consumer: 'Zahid Ahmed', reading: '12400', units: '150', date: '2024-05-24', status: 'pending' },
-    { id: 'RDG-103', meter: 'ME-89102', consumer: 'Maria Bibi', reading: '32150', units: '210', date: '2024-05-23', status: 'verified' },
-  ]);
+  const [loading, setLoading] = useState(true);
+  const [target, setTarget] = useState(null);
+  const [value, setValue] = useState('');
+  const [notes, setNotes] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const [readingForm, setReadingForm] = useState({
-    meterId: '',
-    consumer: '',
-    prevReading: '45230',
-    currReading: '',
-    date: new Date().toISOString().split('T')[0]
-  });
+  const loadDue = useCallback(async () => {
+    const res = await meterAPI.getDue();
+    setDue(res.data.data || []);
+    setMeta(res.data.meta);
+  }, []);
+  const loadMine = useCallback(async (page = 1) => {
+    const res = await meterAPI.getAll({ mine: true, limit: 15, page });
+    setMine({ rows: res.data.data || [], page: res.data.page || 1, pages: res.data.pages || 1 });
+  }, []);
 
-  const handleReadingSubmit = (e) => {
+  useEffect(() => {
+    (async () => {
+      try { await Promise.all([loadDue(), loadMine(1)]); }
+      catch { toast.error('Could not load readings'); }
+      finally { setLoading(false); }
+    })();
+  }, [loadDue, loadMine]);
+
+  // Opened from the dashboard: /employee/meter-readings?consumer=<id>
+  useEffect(() => {
+    const id = params.get('consumer');
+    if (id && due.length) {
+      const c = due.find((x) => x._id === id);
+      if (c) openRecord(c);
+      setParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [due, params]);
+
+  const openRecord = (c) => { setTarget(c); setValue(''); setNotes(''); };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return q ? due.filter((c) => [c.fullName, c.meterNumber, c.area].some((v) => String(v || '').toLowerCase().includes(q))) : due;
+  }, [due, search]);
+
+  const previous = target?.lastReading?.value ?? 0;
+  const current = value === '' ? null : Number(value);
+  const units = current === null ? null : current - previous;
+  const tooLow = units !== null && units < 0;
+
+  const save = async (e) => {
     e.preventDefault();
-    const curr = parseInt(readingForm.currReading);
-    const prev = parseInt(readingForm.prevReading);
-    
-    if (curr <= prev) {
-      toast.error('Current reading must be higher than previous reading!');
-      return;
-    }
-
-    const newReading = {
-      id: `RDG-${Math.floor(Math.random() * 1000)}`,
-      meter: readingForm.meterId || 'ME-NEW',
-      consumer: 'New Consumer',
-      reading: curr.toString(),
-      units: (curr - prev).toString(),
-      date: readingForm.date,
-      status: 'pending'
-    };
-
-    setReadings([newReading, ...readings]);
-    toast.success('Reading submitted and GPS verified!');
-    setModalOpen(false);
-    setPreview(null);
-    setSelectedFile(null);
-    setReadingForm({ ...readingForm, meterId: '', currReading: '' });
+    if (current === null || Number.isNaN(current)) return toast.error('Enter the reading shown on the meter');
+    if (tooLow) return toast.error(`The reading cannot be lower than the previous one (${previous})`);
+    setSaving(true);
+    try {
+      await meterAPI.add({ consumerId: target._id, currentReading: current, notes: notes.trim() || undefined });
+      toast.success(`Saved: ${units} units for ${target.fullName}`);
+      setTarget(null);
+      await Promise.all([loadDue(), loadMine(1)]);
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.response?.data?.errors?.[0]?.msg || 'Could not save the reading');
+    } finally { setSaving(false); }
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setSelectedFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => setPreview(reader.result);
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const columns = [
-    { key: 'meter', label: 'Meter ID' },
-    { key: 'consumer', label: 'Consumer' },
-    { key: 'reading', label: 'Reading (kWh)' },
-    { key: 'units', label: 'Units' },
-    { key: 'date', label: 'Date' },
-    { 
-      key: 'status', label: 'Status',
-      render: (r) => <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: r.status === 'verified' ? '#10b981' : '#f59e0b' }}>
-        {r.status === 'verified' ? <FiCheckCircle size={14} /> : <FiClock size={14} />}
-        <span style={{ fontSize: '0.85rem', fontWeight: 600, textTransform: 'capitalize' }}>{r.status}</span>
-      </div>
-    }
-  ];
+  if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
   return (
     <div className="page-container">
-      <div style={{ marginBottom: '2rem' }}>
-        <h1>Meter Readings</h1>
-        <p>Record and manage electricity meter consumption data</p>
-      </div>
-
-      <div className="filter-bar" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-        <div className="search-wrap" style={{ flex: 1, maxWidth: '400px', marginBottom: 0 }}>
-          <FiSearch className="search-icon" />
-          <input 
-            type="text" 
-            placeholder="Search by Meter ID or Consumer Name..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      <header className="page-header">
+        <div>
+          <h1>Meter readings</h1>
+          <p>{meta ? `${MONTHS_LONG[meta.month - 1]} ${meta.year}: ${meta.due} still due` : ''}</p>
         </div>
-        <button 
-          className="btn-primary" 
-          onClick={() => setModalOpen(true)} 
-          style={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '0.75rem',
-            padding: '0.75rem 1.5rem',
-            fontSize: '1rem',
-            height: '46px',
-            fontWeight: '600',
-            boxShadow: '0 4px 6px -1px rgba(59, 130, 246, 0.2)'
-          }}
-        >
-          <FiActivity /> New Reading
-        </button>
+      </header>
+
+      <div className="filter-bar">
+        <div className="filter-tabs">
+          <button className={`filter-tab ${tab === 'due' ? 'active' : ''}`} onClick={() => setTab('due')}>Due ({due.length})</button>
+          <button className={`filter-tab ${tab === 'mine' ? 'active' : ''}`} onClick={() => setTab('mine')}>Recorded by me</button>
+        </div>
+        {tab === 'due' && (
+          <div className="search-wrap"><FiSearch /><input placeholder="Search name, meter or area" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search" /></div>
+        )}
       </div>
 
-      <div className="table-card">
-        <Table columns={columns} data={readings} loading={false} />
-      </div>
+      {tab === 'due' ? (
+        <div className="card table-card"><div className="table-wrap">
+          <table className="data-table">
+            <thead><tr><th>Consumer</th><th>Meter</th><th>Area</th><th style={{ textAlign: 'right' }}>Last reading</th><th /></tr></thead>
+            <tbody>
+              {filtered.length === 0 ? (
+                <tr><td colSpan={5} className="empty-cell">{due.length === 0 ? 'Every active consumer has a reading this month.' : 'No one matches your search.'}</td></tr>
+              ) : filtered.map((c) => (
+                <tr key={c._id}>
+                  <td style={{ fontWeight: 600 }}>{c.fullName}</td>
+                  <td>{c.meterNumber}</td>
+                  <td>{c.area}</td>
+                  <td style={{ textAlign: 'right' }} className="num">{c.lastReading?.value ?? 0}</td>
+                  <td style={{ textAlign: 'right' }}><button className="btn btn-primary btn-sm" onClick={() => openRecord(c)}>Record</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div></div>
+      ) : (
+        <div className="card table-card"><div className="table-wrap">
+          <table className="data-table">
+            <thead><tr><th>Date</th><th>Consumer</th><th style={{ textAlign: 'right' }}>Previous</th><th style={{ textAlign: 'right' }}>Current</th><th style={{ textAlign: 'right' }}>Units</th></tr></thead>
+            <tbody>
+              {mine.rows.length === 0 ? <tr><td colSpan={5} className="empty-cell">You have not recorded any readings yet.</td></tr> : mine.rows.map((r) => (
+                <tr key={r._id}>
+                  <td>{day(r.readingDate)}</td>
+                  <td><span style={{ fontWeight: 600 }}>{r.consumer?.fullName}</span> <span className="muted small">{r.meterNumber}</span></td>
+                  <td style={{ textAlign: 'right' }} className="num">{r.previousReading}</td>
+                  <td style={{ textAlign: 'right' }} className="num">{r.currentReading}</td>
+                  <td style={{ textAlign: 'right', fontWeight: 600 }} className="num">{r.unitsConsumed}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {mine.pages > 1 && (
+          <div className="pagination">
+            <button disabled={mine.page <= 1} onClick={() => loadMine(mine.page - 1)}>Previous</button>
+            <span>Page {mine.page} of {mine.pages}</span>
+            <button disabled={mine.page >= mine.pages} onClick={() => loadMine(mine.page + 1)}>Next</button>
+          </div>
+        )}</div>
+      )}
 
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Add Meter Reading">
-        <form onSubmit={handleReadingSubmit} className="modal-form">
-          <div className="lf-group">
-            <label>Meter Number / Consumer ID</label>
-            <div style={{ position: 'relative' }}>
-              <input 
-                type="text" className="modal-input" placeholder="Enter meter number" required
-                value={readingForm.meterId}
-                onChange={e => setReadingForm({...readingForm, meterId: e.target.value})}
-              />
-              <button type="button" style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', border: 'none', background: 'transparent', color: '#3b82f6', cursor: 'pointer' }}>
-                <FiSearch />
-              </button>
+      <Modal open={!!target} onClose={() => setTarget(null)} title="Record reading" width="440px">
+        {target && (
+          <form onSubmit={save} noValidate>
+            <p style={{ fontWeight: 600 }}>{target.fullName}</p>
+            <p className="muted small" style={{ marginBottom: 14 }}>{target.meterNumber} · {target.address}, {target.area}</p>
+            <div className="kv"><span>Previous reading</span><b className="num">{previous}</b></div>
+            <div className="form-group" style={{ marginTop: 12 }}>
+              <label htmlFor="mr-current">Reading shown on the meter now</label>
+              <input id="mr-current" type="number" inputMode="decimal" min="0" step="any" autoFocus value={value} onChange={(e) => setValue(e.target.value)} />
             </div>
-          </div>
-
-          <div className="form-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-            <div className="lf-group">
-              <label>Previous Reading</label>
-              <input type="text" className="modal-input" value={readingForm.prevReading} disabled />
+            <div className={`kv ${tooLow ? 'bad' : ''}`}>
+              <span>Units this month</span>
+              <b className="num">{units === null ? '—' : tooLow ? 'lower than previous' : `${units} kWh`}</b>
             </div>
-            <div className="lf-group">
-              <label>Current Reading</label>
-              <input 
-                type="number" className="modal-input" placeholder="00000" required
-                value={readingForm.currReading}
-                onChange={e => setReadingForm({...readingForm, currReading: e.target.value})}
-              />
+            {units !== null && units > 2000 && <p className="field-hint" style={{ color: 'var(--warning)' }}>That is very high usage. Please check the digits before saving.</p>}
+            <div className="form-group" style={{ marginTop: 12 }}>
+              <label htmlFor="mr-notes">Note (optional)</label>
+              <input id="mr-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. meter hard to reach" />
             </div>
-          </div>
-
-          <div className="lf-group">
-            <label>Upload Meter Photo</label>
-            <input 
-              type="file" 
-              ref={fileInputRef} 
-              style={{ display: 'none' }} 
-              accept="image/*"
-              onChange={handleFileChange}
-            />
-            <div 
-              onClick={() => fileInputRef.current.click()}
-              style={{ 
-                border: '2px dashed #e2e8f0', borderRadius: '12px', padding: preview ? '0.5rem' : '2rem',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem',
-                cursor: 'pointer', background: '#f8fafc', position: 'relative',
-                minHeight: '120px', justifyContent: 'center', overflow: 'hidden'
-              }}
-            >
-              {preview ? (
-                <>
-                  <img src={preview} alt="Meter preview" style={{ width: '100%', maxHeight: '200px', objectFit: 'contain', borderRadius: '8px' }} />
-                  <button 
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); setPreview(null); setSelectedFile(null); }}
-                    style={{ position: 'absolute', top: '10px', right: '10px', background: 'rgba(0,0,0,0.5)', color: 'white', border: 'none', borderRadius: '50%', width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <FiX size={14} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <FiCamera fontSize="2rem" color="#94a3b8" />
-                  <div style={{ fontSize: '0.9rem', color: '#64748b' }}>Click to capture or upload photo</div>
-                </>
-              )}
+            <div className="modal-actions">
+              <button type="button" className="btn btn-secondary" onClick={() => setTarget(null)}>Cancel</button>
+              <button className="btn btn-primary" disabled={saving || tooLow}>{saving ? 'Saving…' : 'Save reading'}</button>
             </div>
-          </div>
-
-          <div style={{ 
-            background: '#eff6ff', padding: '1rem', borderRadius: '10px',
-            display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#1e40af', fontSize: '0.85rem'
-          }}>
-            <FiMapPin />
-            <span>GPS location will be verified on submission</span>
-          </div>
-
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-            <button type="submit" className="btn-primary" style={{ flex: 1 }}>Submit Reading</button>
-            <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => setModalOpen(false)}>Cancel</button>
-          </div>
-        </form>
+          </form>
+        )}
       </Modal>
     </div>
   );

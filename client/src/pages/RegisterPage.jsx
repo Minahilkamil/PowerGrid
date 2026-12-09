@@ -2,451 +2,218 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { authAPI } from '../services/api.js';
 import toast from 'react-hot-toast';
-import {
-  FiZap, FiUser, FiMail, FiLock, FiPhone,
-  FiMapPin, FiHash, FiEye, FiEyeOff,
-  FiArrowLeft, FiArrowRight, FiCheck,
-  FiShield, FiInfo, FiBriefcase, FiGrid
-} from 'react-icons/fi';
-import './RegisterPage.css';
+import Brand from '../components/Brand.jsx';
+import './SignIn.css';
 
-/* ─── Step configs ──────────────────────────────────────────────────────── */
-const CONSUMER_STEPS = [
-  { id: 'account',    label: 'Account Info',      icon: '👤' },
-  { id: 'personal',   label: 'Personal Details',  icon: '📋' },
-  { id: 'connection', label: 'Meter Details',     icon: '⚡' },
-  { id: 'otp',        label: 'OTP Verification',  icon: '🔐' },
-];
+const DEPARTMENTS = ['Billing & Revenue', 'Field Operations', 'Customer Service', 'Technical Support', 'Meter Management', 'Administration'];
 
-const EMPLOYEE_STEPS = [
-  { id: 'account',  label: 'Account Info',     icon: '👤' },
-  { id: 'personal', label: 'Personal Details', icon: '📋' },
-  { id: 'otp',      label: 'OTP Verification', icon: '🔐' },
-];
+// The backend only accepts CNICs as XXXXX-XXXXXXX-X, so format while typing.
+const formatCnic = (v) => {
+  const d = v.replace(/\D/g, '').slice(0, 13);
+  return [d.slice(0, 5), d.slice(5, 12), d.slice(12)].filter(Boolean).join('-');
+};
 
-const DEPARTMENTS = [
-  'Billing & Revenue',
-  'Field Operations',
-  'Customer Service',
-  'Technical Support',
-  'Meter Management',
-  'Administration',
-];
+function Field({ id, label, hint, children }) {
+  return (
+    <div className="si-field">
+      <label className="si-label" htmlFor={id}>{label}</label>
+      {children}
+      {hint && <div className="si-hint">{hint}</div>}
+    </div>
+  );
+}
 
 export default function RegisterPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const roleParam = searchParams.get('role') === 'employee' ? 'employee' : 'consumer';
+  const [params] = useSearchParams();
+  const role = params.get('role') === 'employee' ? 'employee' : 'consumer';
+  const isEmp = role === 'employee';
 
-  const [role]   = useState(roleParam);
-  const steps    = role === 'employee' ? EMPLOYEE_STEPS : CONSUMER_STEPS;
-  const isEmp    = role === 'employee';
-
-  const [step,      setStep]      = useState(0);
-  const [showPass,  setShowPass]  = useState(false);
-  const [showConf,  setShowConf]  = useState(false);
-  const [loading,   setLoading]   = useState(false);
-  const [done,      setDone]      = useState(false);
-  const [focused,   setFocused]   = useState('');
-
+  const [step, setStep] = useState(1);
+  const [showPass, setShowPass] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({
     name: '', email: '', password: '', confirmPassword: '',
-    cnic: '', phone: '', address: '', area: '',
-    meterNumber: '', connectionType: 'residential',
+    cnic: '', phone: '', area: '', address: '', meterNumber: '', connectionType: 'residential',
     department: '', employeeId: '',
-    otp: '',
   });
+  const set = (k, fmt = (v) => v) => (e) => { setError(''); setForm((f) => ({ ...f, [k]: fmt(e.target.value) })); };
 
-  const set    = (k) => (e) => setForm(f => ({ ...f, [k]: e.target.value }));
-  const focus  = (k) => ()  => setFocused(k);
-  const blur   = ()  => setFocused('');
-
-  /* ── Validation ─────────────────────────────────────────────────────── */
-  const validate = () => {
-    if (step === 0) {
-      if (!form.name.trim())                       { toast.error('Full name is required');                   return false; }
-      if (!form.email.trim())                      { toast.error('Email is required');                       return false; }
-      if (form.password.length < 6)                { toast.error('Password must be at least 6 characters'); return false; }
-      if (form.password !== form.confirmPassword)  { toast.error('Passwords do not match');                  return false; }
-    }
-    if (step === 1) {
-      if (!form.cnic.trim())                       { toast.error('CNIC is required');                        return false; }
-      if (!form.phone.trim())                      { toast.error('Phone number is required');                return false; }
-      if (!isEmp && !form.area.trim())             { toast.error('Area is required');                       return false; }
-      if (!isEmp && !form.address.trim())          { toast.error('Address is required');                     return false; }
-      if (isEmp && !form.department)               { toast.error('Department is required');                  return false; }
-    }
-    if (step === 2 && !isEmp) {
-      if (!form.meterNumber.trim())                { toast.error('Meter number is required');                return false; }
-    }
-    if (isLast) {
-      if (!form.otp.trim())                        { toast.error('OTP is required');                         return false; }
-      if (form.otp !== '123456')                   { toast.error('Invalid OTP (use 123456 for demo)');       return false; }
-    }
-    return true;
+  const checkAccount = () => {
+    if (!form.name.trim()) return 'Enter your full name.';
+    if (!/^\S+@\S+\.\S+$/.test(form.email)) return 'Enter a valid email address.';
+    if (form.password.length < 8) return 'Password must be at least 8 characters.';
+    if (form.password !== form.confirmPassword) return 'The two passwords do not match.';
+    return '';
+  };
+  const checkDetails = () => {
+    if (!/^\d{5}-\d{7}-\d$/.test(form.cnic)) return 'Enter your 13-digit CNIC.';
+    if (!/^\+?\d{10,13}$/.test(form.phone)) return 'Enter a valid phone number (10–13 digits).';
+    if (isEmp) return form.department ? '' : 'Choose your department.';
+    if (!form.area.trim()) return 'Enter your area.';
+    if (!form.address.trim()) return 'Enter your address.';
+    if (!form.meterNumber.trim()) return 'Enter the meter number printed on your bill.';
+    return '';
   };
 
-  const next = () => { 
-    if (validate()) {
-      if ((step === 2 && !isEmp) || (step === 1 && isEmp)) {
-        toast.success('OTP sent to your phone/email!');
-      }
-      setStep(s => s + 1); 
-    }
-  };
-  const back = () => setStep(s => s - 1);
-
-  /* ── Submit ─────────────────────────────────────────────────────────── */
-  const handleSubmit = async (e) => {
+  const next = (e) => {
     e.preventDefault();
-    if (!validate()) return;
-    if (!isEmp && !form.meterNumber.trim()) { toast.error('Meter number is required'); return; }
+    const problem = checkAccount();
+    if (problem) return setError(problem);
+    setError(''); setStep(2);
+  };
 
+  const submit = async (e) => {
+    e.preventDefault();
+    const problem = checkDetails();
+    if (problem) return setError(problem);
     setLoading(true);
     try {
-      const payload = {
-        name: form.name, email: form.email, password: form.password,
-        role, fullName: form.name,
+      const res = await authAPI.register({
+        name: form.name.trim(), email: form.email.trim(), password: form.password, role, fullName: form.name.trim(),
         cnic: form.cnic, phone: form.phone, address: form.address, area: form.area,
-        ...(role === 'consumer' && { meterNumber: form.meterNumber, connectionType: form.connectionType }),
-        ...(isEmp && { department: form.department, employeeId: form.employeeId }),
-      };
-      const res = await authAPI.register(payload);
-      if (res.data.pending) { 
-        setDone(true); 
-        toast.success('Application submitted! Pending admin approval.');
-      }
-      else { toast.success('Account created! Please sign in.'); navigate('/login'); }
+        ...(isEmp
+          ? { department: form.department, employeeId: form.employeeId }
+          : { meterNumber: form.meterNumber.trim(), connectionType: form.connectionType }),
+      });
+      if (res.data.pending) setSubmitted(true);
+      else { toast.success('Account created. Please sign in.'); navigate('/login'); }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Registration failed');
-    } finally { setLoading(false); }
+      setError(err.response?.data?.message || 'Registration failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const isLast = step === steps.length - 1;
+  const aside = (
+    <aside className="si-aside" aria-label="About registration">
+      <Brand />
+      <div className="si-aside-body">
+        <h1 className="si-headline">{isEmp ? 'Request employee access.' : 'Create your consumer account.'}</h1>
+        {isEmp ? (
+          <p className="si-sub">Staff accounts are reviewed by an administrator. You can sign in once your request is approved.</p>
+        ) : (
+          <>
+            <p className="si-sub">Keep these ready. It takes about a minute.</p>
+            <ul className="si-checklist">
+              <li>Your CNIC number</li>
+              <li>A mobile phone number</li>
+              <li>The meter number printed on your electricity bill</li>
+            </ul>
+          </>
+        )}
+      </div>
+    </aside>
+  );
 
-  /* ══════════════════════════════════════════════════════════════════════
-     PENDING SCREEN
-  ══════════════════════════════════════════════════════════════════════ */
-  if (done) {
+  if (submitted) {
     return (
-      <div className="rp-root">
-        <div className="rp-orb rp-orb-1" />
-        <div className="rp-orb rp-orb-2" />
-        <div className="rp-orb rp-orb-3" />
-        <div className="rp-pending-wrap">
-          <div className="rp-pending-card" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
-            <div className="success-icon-wrap" style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'center' }}>
-              <FiCheck className="success-icon" style={{ fontSize: '3rem', color: '#10b981' }} />
-            </div>
-            <h2 className="success-title">Application Submitted!</h2>
-            <p className="success-desc" style={{ marginBottom: '1.5rem', color: '#64748b' }}>
-              Your employee account application has been sent to the administrator for approval.
-              You can check your status by trying to <strong>Login</strong> with your credentials.
-            </p>
-            <div className="success-info-box" style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '0.75rem', textAlign: 'left' }}>
-              <FiInfo className="info-icon" style={{ color: '#3b82f6', flexShrink: 0 }} />
-              <span style={{ fontSize: '0.9rem', color: '#475569' }}>You will be able to access the dashboard once an admin approves your request.</span>
-            </div>
-            <Link to="/login" className="rp-pending-btn" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
-              Go to Login <FiArrowRight />
-            </Link>
+      <div className="si-root">
+        {aside}
+        <main className="si-main">
+          <div className="si-form-wrap">
+            <h2 className="si-title">Request submitted</h2>
+            <p className="si-lead">An administrator will review your application. You will be able to sign in once it is approved.</p>
+            <Link className="si-submit" style={{ textDecoration: 'none' }} to="/login">Back to sign in</Link>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
-  /* ══════════════════════════════════════════════════════════════════════
-     MAIN REGISTER PAGE
-  ══════════════════════════════════════════════════════════════════════ */
   return (
-    <div className="rp-root">
-      <div className="rp-orb rp-orb-1" />
-      <div className="rp-orb rp-orb-2" />
-      <div className="rp-orb rp-orb-3" />
+    <div className="si-root">
+      {aside}
+      <main className="si-main">
+        <Brand className="si-mobile-brand" />
+        <div className="si-form-wrap">
+          <p className="si-step">Step {step} of 2</p>
+          <h2 className="si-title">{step === 1 ? 'Your account' : 'Your details'}</h2>
+          <p className="si-lead">
+            {step === 1 ? 'You will use these to sign in.' : isEmp ? 'We use these to verify you as staff.' : 'These link your account to your meter.'}
+          </p>
 
-      <div className="rp-right">
-        <div className={`rp-card ${isEmp ? 'emp' : 'con'}`}>
-
-          {/* Back link */}
-          <Link to="/login" className="rp-back">
-            <FiArrowLeft /> Back to Sign In
-          </Link>
-
-          {/* Card header */}
-          <div className="rp-card-header">
-            <div className={`rp-card-logo ${isEmp ? 'emp' : 'con'}`}>
-              <FiZap />
-            </div>
-            <h2>Create Your Account</h2>
-            <p className={`rp-card-sub ${isEmp ? 'emp' : 'con'}`}>
-              {isEmp
-                ? 'Requires admin approval before activation'
-                : 'Get instant access after verification'}
-            </p>
-          </div>
-
-          {/* Step progress */}
-          <div className="rp-steps">
-            {steps.map((s, i) => (
-              <React.Fragment key={s.id}>
-                <div className={`rp-step ${i < step ? 'done' : i === step ? 'active' : ''}`}>
-                  <div className={`rp-step-circle ${isEmp ? 'emp' : 'con'}`}>
-                    {i < step ? <FiCheck /> : <span>{i + 1}</span>}
-                  </div>
-                  <div className="rp-step-label">{s.label}</div>
+          {step === 1 ? (
+            <form onSubmit={next} noValidate>
+              <Field id="rg-name" label="Full name">
+                <input id="rg-name" className="si-input" autoComplete="name" value={form.name} onChange={set('name')} />
+              </Field>
+              <Field id="rg-email" label="Email">
+                <input id="rg-email" className="si-input" type="email" autoComplete="email" value={form.email} onChange={set('email')} />
+              </Field>
+              <Field id="rg-pass" label="Password" hint="At least 8 characters.">
+                <div className="si-pass">
+                  <input id="rg-pass" className="si-input" type={showPass ? 'text' : 'password'} autoComplete="new-password" value={form.password} onChange={set('password')} />
+                  <button type="button" className="si-toggle" onClick={() => setShowPass((v) => !v)} aria-pressed={showPass}>{showPass ? 'Hide' : 'Show'}</button>
                 </div>
-                {i < steps.length - 1 && (
-                  <div className={`rp-step-connector ${i < step ? 'done' : ''} ${isEmp ? 'emp' : 'con'}`} />
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-
-          {/* Form */}
-          <form
-            onSubmit={isLast ? handleSubmit : (e) => { e.preventDefault(); next(); }}
-            noValidate
-            className="rp-form"
-          >
-            <div className="rp-fields" key={step}>
-
-              {/* ── STEP 0: Account Info ── */}
-              {step === 0 && <>
-                <div className={`rp-field ${focused === 'name' ? 'focused' : ''}`}>
-                  <label>Full Name</label>
-                  <div className="rp-input-wrap">
-                    <FiUser className="rp-fi" />
-                    <input
-                      type="text" placeholder="Ali Hassan" value={form.name}
-                      onChange={set('name')} onFocus={focus('name')} onBlur={blur} autoFocus
-                    />
-                  </div>
-                </div>
-
-                <div className={`rp-field ${focused === 'email' ? 'focused' : ''}`}>
-                  <label>Email Address</label>
-                  <div className="rp-input-wrap">
-                    <FiMail className="rp-fi" />
-                    <input
-                      type="email" placeholder="ali@example.com" value={form.email}
-                      onChange={set('email')} onFocus={focus('email')} onBlur={blur}
-                    />
-                  </div>
-                </div>
-
-                <div className={`rp-field ${focused === 'password' ? 'focused' : ''}`}>
-                  <label>Password</label>
-                  <div className="rp-input-wrap">
-                    <FiLock className="rp-fi" />
-                    <input
-                      type={showPass ? 'text' : 'password'} placeholder="Min. 6 characters"
-                      value={form.password} onChange={set('password')}
-                      onFocus={focus('password')} onBlur={blur}
-                    />
-                    <button type="button" className="rp-eye" onClick={() => setShowPass(v => !v)}>
-                      {showPass ? <FiEyeOff /> : <FiEye />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className={`rp-field ${focused === 'confirm' ? 'focused' : ''}`}>
-                  <label>Confirm Password</label>
-                  <div className="rp-input-wrap">
-                    <FiLock className="rp-fi" />
-                    <input
-                      type={showConf ? 'text' : 'password'} placeholder="Re-enter password"
-                      value={form.confirmPassword} onChange={set('confirmPassword')}
-                      onFocus={focus('confirm')} onBlur={blur}
-                    />
-                    <button type="button" className="rp-eye" onClick={() => setShowConf(v => !v)}>
-                      {showConf ? <FiEyeOff /> : <FiEye />}
-                    </button>
-                  </div>
-                </div>
-              </>}
-
-              {/* ── STEP 1: Personal Details ── */}
-              {step === 1 && <>
-                <div className={`rp-field ${focused === 'cnic' ? 'focused' : ''}`}>
-                  <label>CNIC</label>
-                  <div className="rp-input-wrap">
-                    <FiHash className="rp-fi" />
-                    <input
-                      type="text" placeholder="XXXXX-XXXXXXX-X" value={form.cnic}
-                      onChange={set('cnic')} onFocus={focus('cnic')} onBlur={blur} autoFocus
-                    />
-                  </div>
-                </div>
-
-                <div className={`rp-field ${focused === 'phone' ? 'focused' : ''}`}>
-                  <label>Contact Number</label>
-                  <div className="rp-input-wrap">
-                    <FiPhone className="rp-fi" />
-                    <input
-                      type="text" placeholder="0300-1234567" value={form.phone}
-                      onChange={set('phone')} onFocus={focus('phone')} onBlur={blur}
-                    />
-                  </div>
-                </div>
-
-                {isEmp ? <>
-                  <div className={`rp-field ${focused === 'empId' ? 'focused' : ''}`}>
-                    <label>Employee ID <span className="rp-optional">(optional)</span></label>
-                    <div className="rp-input-wrap">
-                      <FiBriefcase className="rp-fi" />
-                      <input
-                        type="text" placeholder="EMP-001" value={form.employeeId}
-                        onChange={set('employeeId')} onFocus={focus('empId')} onBlur={blur}
-                      />
-                    </div>
-                  </div>
-
-                  <div className={`rp-field ${focused === 'dept' ? 'focused' : ''}`}>
-                    <label>Department</label>
-                    <div className="rp-input-wrap">
-                      <FiGrid className="rp-fi" />
-                      <select
-                        value={form.department} onChange={set('department')}
-                        onFocus={focus('dept')} onBlur={blur} className="rp-select"
-                      >
-                        <option value="">Select department...</option>
-                        {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div className="rp-info-box emp">
-                    <FiInfo />
-                    <span>Your application will be reviewed by an administrator. You'll receive access once approved.</span>
-                  </div>
-                </> : <>
-                  <div className={`rp-field ${focused === 'area' ? 'focused' : ''}`}>
-                    <label>Area / Locality</label>
-                    <div className="rp-input-wrap">
-                      <FiMapPin className="rp-fi" />
-                      <input
-                        type="text" placeholder="e.g. Gulberg III, DHA Phase 5" value={form.area}
-                        onChange={set('area')} onFocus={focus('area')} onBlur={blur}
-                      />
-                    </div>
-                  </div>
-                  <div className={`rp-field ${focused === 'address' ? 'focused' : ''}`}>
-                    <label>Full Address</label>
-                    <div className="rp-input-wrap">
-                      <FiMapPin className="rp-fi" />
-                      <input
-                        type="text" placeholder="House #, Street, City" value={form.address}
-                        onChange={set('address')} onFocus={focus('address')} onBlur={blur}
-                      />
-                    </div>
-                  </div>
-                </>}
-              </>}
-
-              {/* ── STEP 2: Verification (consumer only) ── */}
-              {step === 2 && !isEmp && <>
-                <div className={`rp-field ${focused === 'meter' ? 'focused' : ''}`}>
-                  <label>Consumer ID / Meter Number</label>
-                  <div className="rp-input-wrap">
-                    <FiHash className="rp-fi" />
-                    <input
-                      type="text" placeholder="e.g. MTR-001" value={form.meterNumber}
-                      onChange={set('meterNumber')} onFocus={focus('meter')} onBlur={blur} autoFocus
-                    />
-                  </div>
-                </div>
-
-                <div className={`rp-field ${focused === 'connType' ? 'focused' : ''}`}>
-                  <label>Connection Type</label>
-                  <div className="rp-input-wrap">
-                    <FiZap className="rp-fi" />
-                    <select
-                      value={form.connectionType} onChange={set('connectionType')}
-                      onFocus={focus('connType')} onBlur={blur} className="rp-select"
-                    >
-                      <option value="residential">🏠 Residential</option>
-                      <option value="commercial">🏢 Commercial</option>
-                      <option value="industrial">🏭 Industrial</option>
+              </Field>
+              <Field id="rg-pass2" label="Confirm password">
+                <input id="rg-pass2" className="si-input" type={showPass ? 'text' : 'password'} autoComplete="new-password" value={form.confirmPassword} onChange={set('confirmPassword')} />
+              </Field>
+              {error && <div className="si-alert" role="alert">{error}</div>}
+              <button type="submit" className="si-submit">Continue</button>
+            </form>
+          ) : (
+            <form onSubmit={submit} noValidate>
+              <Field id="rg-cnic" label="CNIC" hint="Format: 35201-1234567-1">
+                <input id="rg-cnic" className="si-input" inputMode="numeric" placeholder="XXXXX-XXXXXXX-X" value={form.cnic} onChange={set('cnic', formatCnic)} />
+              </Field>
+              <Field id="rg-phone" label="Phone number">
+                <input id="rg-phone" className="si-input" type="tel" inputMode="tel" autoComplete="tel" placeholder="03001234567" value={form.phone} onChange={set('phone', (v) => v.replace(/[^\d+]/g, '').slice(0, 13))} />
+              </Field>
+              {isEmp ? (
+                <>
+                  <Field id="rg-dept" label="Department">
+                    <select id="rg-dept" className="si-input" value={form.department} onChange={set('department')}>
+                      <option value="">Select a department</option>
+                      {DEPARTMENTS.map((d) => <option key={d}>{d}</option>)}
                     </select>
+                  </Field>
+                  <Field id="rg-emp" label="Employee ID (optional)">
+                    <input id="rg-emp" className="si-input" value={form.employeeId} onChange={set('employeeId')} />
+                  </Field>
+                </>
+              ) : (
+                <>
+                  <div className="si-two">
+                    <Field id="rg-area" label="Area">
+                      <input id="rg-area" className="si-input" placeholder="e.g. Model Town" value={form.area} onChange={set('area')} />
+                    </Field>
+                    <Field id="rg-type" label="Connection type">
+                      <select id="rg-type" className="si-input" value={form.connectionType} onChange={set('connectionType')}>
+                        <option value="residential">Residential</option>
+                        <option value="commercial">Commercial</option>
+                        <option value="industrial">Industrial</option>
+                      </select>
+                    </Field>
                   </div>
-                </div>
-
-                <div className="rp-info-box con">
-                  <FiInfo />
-                  <span>Your default password will be your CNIC (without dashes). You can change it after first login.</span>
-                </div>
-              </>}
-
-              {/* ── STEP 3: OTP Verification ── */}
-              {isLast && <>
-                <div className="rp-otp-header">
-                  <div className="rp-otp-icon"><FiLock /></div>
-                  <h3>Verify Your Identity</h3>
-                  <p>We've sent a 6-digit code to <strong>{form.phone || 'your phone'}</strong></p>
-                </div>
-                <div className={`rp-field ${focused === 'otp' ? 'focused' : ''}`}>
-                  <label>Verification Code (OTP)</label>
-                  <div className="rp-input-wrap">
-                    <FiShield className="rp-icon" />
-                    <input
-                      type="text"
-                      placeholder="Enter 6-digit OTP"
-                      value={form.otp}
-                      onChange={set('otp')}
-                      onFocus={focus('otp')}
-                      onBlur={blur}
-                      maxLength={6}
-                      style={{ letterSpacing: '8px', textAlign: 'center', fontWeight: 'bold', fontSize: '1.2rem' }}
-                    />
-                  </div>
-                </div>
-                <p className="rp-resend">
-                  Didn't receive code? <button type="button">Resend OTP</button>
-                </p>
-              </>}
-            </div>
-
-            {/* Navigation */}
-            <div className="rp-nav">
-              {step > 0 && (
-                <button type="button" className="rp-btn-back" onClick={back}>
-                  <FiArrowLeft /> Back
-                </button>
+                  <Field id="rg-addr" label="Address">
+                    <input id="rg-addr" className="si-input" autoComplete="street-address" value={form.address} onChange={set('address')} />
+                  </Field>
+                  <Field id="rg-meter" label="Meter number" hint="Printed on your electricity bill.">
+                    <input id="rg-meter" className="si-input" placeholder="e.g. MTR-001" value={form.meterNumber} onChange={set('meterNumber')} />
+                  </Field>
+                </>
               )}
-              <button
-                type="submit"
-                className={`rp-btn-next ${isEmp ? 'emp' : 'con'}`}
-                disabled={loading}
-              >
-                {loading
-                  ? <span className="rp-spinner" />
-                  : isLast
-                    ? <>{isEmp ? 'Submit Application' : 'Create Account'} <FiCheck /></>
-                    : <>Continue <FiArrowRight /></>
-                }
-              </button>
-            </div>
-          </form>
+              {error && <div className="si-alert" role="alert">{error}</div>}
+              <div className="si-two">
+                <button type="button" className="si-secondary" onClick={() => { setError(''); setStep(1); }}>Back</button>
+                <button type="submit" className="si-submit" disabled={loading}>{loading ? 'Creating…' : isEmp ? 'Submit request' : 'Create account'}</button>
+              </div>
+            </form>
+          )}
 
-          {/* Already have an account */}
-          <div className="rp-signin-link">
-            Already have an account?{' '}
-            <Link to="/login" className={`rp-signin-anchor ${isEmp ? 'emp' : 'con'}`}>
-              Sign In
-            </Link>
+          <div className="si-foot">
+            <span>Already registered? <Link className="si-link" to="/login">Sign in</Link></span>
+            <span>
+              {isEmp ? <>Not staff? <Link className="si-link" to="/register?role=consumer">Register as a consumer</Link></>
+                     : <>Staff member? <Link className="si-link" to="/register?role=employee">Request employee access</Link></>}
+            </span>
           </div>
-
-          {/* Bottom note */}
-          <div className={`rp-bottom-note ${isEmp ? 'emp' : 'con'}`}>
-            {isEmp
-              ? <><FiShield /> Employee accounts require administrator approval before access is granted.</>
-              : <><FiCheck /> Account activated after email verification. Instant access to your dashboard.</>
-            }
-          </div>
-
         </div>
-      </div>
+      </main>
     </div>
   );
 }

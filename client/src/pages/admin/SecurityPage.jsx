@@ -14,7 +14,7 @@ export default function SecurityPage() {
 
   const columns = [
     { key: 'user', label: 'User', render: (l) => <strong>{l.user}</strong> },
-    { key: 'action', label: 'Action', render: (l) => <span style={{ color: l.action.includes('Failed') ? '#ef4444' : 'inherit' }}>{l.action}</span> },
+    { key: 'action', label: 'Action', render: (l) => <span style={{ color: l.action.includes('Failed') ? '#B3261E' : 'inherit' }}>{l.action}</span> },
     { key: 'ip', label: 'IP Address' },
     { key: 'device', label: 'Device' },
     { key: 'time', label: 'Time' }
@@ -30,20 +30,20 @@ export default function SecurityPage() {
       </div>
 
       <div className="stats-grid">
-        <div className="section-card" style={{ borderLeft: '4px solid #10b981' }}>
+        <div className="section-card" style={{ borderLeft: '4px solid #2F7D57' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <FiSmartphone style={{ fontSize: '1.5rem', color: '#10b981' }} />
+            <FiSmartphone style={{ fontSize: '1.5rem', color: '#2F7D57' }} />
             <div>
-              <h4 style={{ color: '#64748b' }}>Two-Factor Auth</h4>
+              <h4 style={{ color: '#52616C' }}>Two-Factor Auth</h4>
               <strong>Enabled (SMS + Authenticator)</strong>
             </div>
           </div>
         </div>
-        <div className="section-card" style={{ borderLeft: '4px solid #3b82f6' }}>
+        <div className="section-card" style={{ borderLeft: '4px solid #0B5563' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <FiGlobe style={{ fontSize: '1.5rem', color: '#3b82f6' }} />
+            <FiGlobe style={{ fontSize: '1.5rem', color: '#0B5563' }} />
             <div>
-              <h4 style={{ color: '#64748b' }}>Active Sessions</h4>
+              <h4 style={{ color: '#52616C' }}>Active Sessions</h4>
               <strong>2 Authorized Devices</strong>
             </div>
           </div>

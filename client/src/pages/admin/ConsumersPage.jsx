@@ -136,12 +136,12 @@ export default function ConsumersPage() {
       key: 'fullName', label: 'Consumer',
       render: (r) => (
         <div className="user-cell">
-          <div className="user-avatar" style={{ background: 'linear-gradient(135deg,#1e40af,#3b82f6)', color: '#fff' }}>
+          <div className="user-avatar" style={{ background: 'linear-gradient(135deg,#0B5563,#0B5563)', color: '#fff' }}>
             {r.fullName?.[0]?.toUpperCase()}
           </div>
           <div>
             <div style={{ fontWeight: 600 }}>{r.fullName}</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.email}</div>
+            <div style={{ fontSize: '0.75rem', color: '#52616C' }}>{r.email}</div>
           </div>
         </div>
       ),
@@ -149,7 +149,7 @@ export default function ConsumersPage() {
     {
       key: 'meterNumber', label: 'Meter ID',
       render: (r) => (
-        <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', color: '#1e40af', fontWeight: 700 }}>
+        <code style={{ background: '#EEF2EF', padding: '2px 6px', borderRadius: '4px', color: '#0B5563', fontWeight: 700 }}>
           {r.meterNumber}
         </code>
       )
@@ -193,7 +193,7 @@ export default function ConsumersPage() {
             setAddModal(true);
           }}
           style={{ 
-            background: 'linear-gradient(135deg, #2563eb, #3b82f6)',
+            background: 'linear-gradient(135deg, #0B5563, #0B5563)',
             color: 'white',
             padding: '12px 24px',
             borderRadius: '10px',
@@ -207,16 +207,16 @@ export default function ConsumersPage() {
       </div>
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '2rem' }}>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#eff6ff', color: '#3b82f6', borderRadius: '12px' }}><FiUsers /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Total Consumers</div><strong>{total}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#EEF2EF', color: '#0B5563', borderRadius: '12px' }}><FiUsers /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Total Consumers</div><strong>{total}</strong></div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#ecfdf5', color: '#10b981', borderRadius: '12px' }}><FiCheckCircle /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Active Links</div><strong>{consumers.filter(c => c.status === 'active').length}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#E3F1E8', color: '#2F7D57', borderRadius: '12px' }}><FiCheckCircle /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Active Links</div><strong>{consumers.filter(c => c.status === 'active').length}</strong></div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#f5f3ff', color: '#8b5cf6', borderRadius: '12px' }}><FiZap /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Commercial</div><strong>{consumers.filter(c => c.connectionType === 'commercial').length}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#EEF2EF', color: '#52616C', borderRadius: '12px' }}><FiZap /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Commercial</div><strong>{consumers.filter(c => c.connectionType === 'commercial').length}</strong></div>
         </div>
       </div>
 

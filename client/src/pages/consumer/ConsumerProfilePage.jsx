@@ -1,37 +1,48 @@
 import React, { useEffect, useState } from 'react';
 import { consumerAPI, authAPI } from '../../services/api.js';
-import { useAuth } from '../../context/AuthContext.jsx';
 import Badge from '../../components/Badge.jsx';
-import { FiUser, FiMail, FiPhone, FiMapPin, FiHash, FiZap, FiCalendar, FiLock, FiCamera, FiEdit2 } from 'react-icons/fi';
+import { FiUser, FiMail, FiPhone, FiMapPin, FiHash, FiZap, FiLock, FiCamera, FiEdit2 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
-import '../admin/Page.css';
-import './Consumer.css';
+import './ConsumerProfile.css';
+
+const MIN_PASSWORD = 8;
+
+const getImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http')) return url;
+  return url.startsWith('/') ? url : `/${url}`;
+};
+
+function Info({ icon, label, value, wide }) {
+  return (
+    <div className={`pf-info${wide ? ' pf-info--wide' : ''}`}>
+      <span className="pf-info-icon">{icon}</span>
+      <div>
+        <div className="pf-info-label">{label}</div>
+        <div className="pf-info-value">{value || '-'}</div>
+      </div>
+    </div>
+  );
+}
 
 export default function ConsumerProfilePage() {
-  const { user, updateUser } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [passForm, setPassForm] = useState({ currentPassword: '', newPassword: '' });
   const [profileForm, setProfileForm] = useState({ fullName: '', phone: '', address: '', area: '' });
   const [isEditing, setIsEditing] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingPass, setSavingPass] = useState(false);
   const [uploading, setUploading] = useState(false);
 
-  useEffect(() => {
-    loadProfile();
-  }, []);
+  useEffect(() => { loadProfile(); }, []);
 
   const loadProfile = async () => {
     try {
       const res = await consumerAPI.getProfile();
       const p = res.data.data;
       setProfile(p);
-      setProfileForm({
-        fullName: p.fullName || '',
-        phone: p.phone || '',
-        address: p.address || '',
-        area: p.area || ''
-      });
+      setProfileForm({ fullName: p.fullName || '', phone: p.phone || '', address: p.address || '', area: p.area || '' });
     } catch (err) {
       console.error(err);
       toast.error('Failed to load profile');
@@ -43,20 +54,14 @@ export default function ConsumerProfilePage() {
   const handleAvatarChange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
-    // Validate file size (e.g., 2MB limit)
-    if (file.size > 2 * 1024 * 1024) {
-      return toast.error('Image size should be less than 2MB');
-    }
-
+    if (file.size > 2 * 1024 * 1024) return toast.error('Image size should be less than 2MB');
     const formData = new FormData();
     formData.append('profileImage', file);
-
     setUploading(true);
     try {
       const res = await consumerAPI.updateAvatar(formData);
       setProfile(res.data.data);
-      toast.success('Profile picture updated!');
+      toast.success('Profile picture updated');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Upload failed');
     } finally {
@@ -66,249 +71,158 @@ export default function ConsumerProfilePage() {
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
-    setSaving(true);
+    setSavingProfile(true);
     try {
       const res = await consumerAPI.updateProfile(profileForm);
       setProfile(res.data.data);
       setIsEditing(false);
-      toast.success('Profile updated successfully!');
+      toast.success('Profile updated');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Update failed');
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
     }
   };
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    setSaving(true);
+    if (passForm.newPassword.length < MIN_PASSWORD) {
+      return toast.error(`New password must be at least ${MIN_PASSWORD} characters`);
+    }
+    setSavingPass(true);
     try {
       await authAPI.changePassword(passForm);
-      toast.success('Password changed!');
+      toast.success('Password changed');
       setPassForm({ currentPassword: '', newPassword: '' });
-    } catch (err) { 
-      toast.error(err.response?.data?.message || 'Failed to change password'); 
-    } finally { 
-      setSaving(false); 
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to change password');
+    } finally {
+      setSavingPass(false);
     }
   };
 
   if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
-  const getImageUrl = (url) => {
-    if (!url) return null;
-    if (url.startsWith('http')) return url;
-    // For local uploads, ensure it's absolute from the root (Vite proxy will handle it)
-    return url.startsWith('/') ? url : `/${url}`;
-  };
+  const joined = profile?.installationDate ? new Date(profile.installationDate).toLocaleDateString() : '-';
 
   return (
-    <div className="profile-page">
-      <div className="page-header">
-        <h1>Account Settings</h1>
-        <p>Manage your profile and security preferences</p>
-      </div>
+    <div className="pf-page">
+      <header className="pf-header">
+        <h1>Account settings</h1>
+        <p>Manage your profile and security.</p>
+      </header>
 
-      <div className="profile-grid">
-        {/* Left Column - Profile Info */}
-        <div className="profile-left">
-          <div className="card profile-card">
-            <div className="profile-avatar-section">
-              <div className="profile-avatar-wrapper">
-                {profile?.profileImage ? (
-                  <img src={getImageUrl(profile.profileImage)} alt="Profile" className="profile-avatar" />
-                ) : (
-                  <div className="profile-avatar-placeholder">
-                    {uploading ? <div className="spinner-sm" /> : profile?.fullName?.[0]}
-                  </div>
-                )}
-                <label className={`avatar-edit-btn ${uploading ? 'disabled' : ''}`}>
-                  <FiCamera />
-                  <input 
-                    type="file" 
-                    hidden 
-                    accept="image/*" 
-                    onChange={handleAvatarChange} 
-                    disabled={uploading}
-                  />
-                </label>
-              </div>
-              <div className="profile-header-info">
-                <h2>{profile?.fullName}</h2>
-                <p>{profile?.email}</p>
-                <Badge value={profile?.status} />
-              </div>
+      <div className="pf-grid">
+        <aside className="pf-side">
+          <section className="pf-card pf-identity">
+            <div className="pf-avatar-wrap">
+              {profile?.profileImage ? (
+                <img className="pf-avatar" src={getImageUrl(profile.profileImage)} alt="Profile" />
+              ) : (
+                <div className="pf-avatar pf-avatar--empty">
+                  {uploading ? <div className="spinner-sm" /> : (profile?.fullName?.[0] || '?').toUpperCase()}
+                </div>
+              )}
+              <label className={`pf-avatar-btn${uploading ? ' is-disabled' : ''}`} title="Change photo">
+                <FiCamera />
+                <input type="file" hidden accept="image/*" onChange={handleAvatarChange} disabled={uploading} />
+              </label>
             </div>
+            <h2 className="pf-name">{profile?.fullName}</h2>
+            <p className="pf-email">{profile?.email}</p>
+            <Badge value={profile?.status} />
+          </section>
 
-            <div className="profile-nav">
-              <button className={`p-nav-item ${!isEditing ? 'active' : ''}`} onClick={() => setIsEditing(false)}>
-                <FiUser /> Overview
-              </button>
-              <button className={`p-nav-item ${isEditing ? 'active' : ''}`} onClick={() => setIsEditing(true)}>
-                <FiEdit2 /> Edit Profile
-              </button>
-            </div>
-          </div>
+          <section className="pf-card">
+            <h3 className="pf-card-title"><FiZap /> Connection details</h3>
+            <dl className="pf-dl">
+              <div><dt>Consumer ID</dt><dd>#{profile?._id?.slice(-8).toUpperCase()}</dd></div>
+              <div><dt>Meter number</dt><dd>{profile?.meterNumber}</dd></div>
+              <div><dt>Type</dt><dd className="pf-cap">{profile?.connectionType}</dd></div>
+              <div><dt>Joined</dt><dd>{joined}</dd></div>
+            </dl>
+          </section>
+        </aside>
 
-          <div className="card connection-info-card">
-            <h3><FiZap /> Connection Details</h3>
-            <div className="conn-info-grid">
-              <div className="conn-item">
-                <span className="label">Consumer ID</span>
-                <span className="value">#{profile?._id?.slice(-8).toUpperCase()}</span>
-              </div>
-              <div className="conn-item">
-                <span className="label">Meter Number</span>
-                <span className="value">{profile?.meterNumber}</span>
-              </div>
-              <div className="conn-item">
-                <span className="label">Type</span>
-                <span className="value">{profile?.connectionType}</span>
-              </div>
-              <div className="conn-item">
-                <span className="label">Joined</span>
-                <span className="value">{new Date(profile?.installationDate).toLocaleDateString()}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column - Forms */}
-        <div className="profile-right">
+        <div className="pf-main">
           {!isEditing ? (
-            <div className="card">
-              <div className="card-header-row">
-                <h3>Personal Information</h3>
-                <button className="btn btn--outline btn--sm" onClick={() => setIsEditing(true)}><FiEdit2 /> Edit</button>
+            <section className="pf-card">
+              <div className="pf-card-head">
+                <h3 className="pf-card-title">Personal information</h3>
+                <button type="button" className="pf-btn pf-btn--ghost" onClick={() => setIsEditing(true)}>
+                  <FiEdit2 /> Edit
+                </button>
               </div>
-              <div className="info-display-grid">
-                <div className="info-box">
-                  <FiUser className="info-icon" />
-                  <div className="info-content">
-                    <label>Full Name</label>
-                    <p>{profile?.fullName}</p>
-                  </div>
-                </div>
-                <div className="info-box">
-                  <FiHash className="info-icon" />
-                  <div className="info-content">
-                    <label>CNIC</label>
-                    <p>{profile?.cnic}</p>
-                  </div>
-                </div>
-                <div className="info-box">
-                  <FiMail className="info-icon" />
-                  <div className="info-content">
-                    <label>Email Address</label>
-                    <p>{profile?.email}</p>
-                  </div>
-                </div>
-                <div className="info-box">
-                  <FiPhone className="info-icon" />
-                  <div className="info-content">
-                    <label>Phone Number</label>
-                    <p>{profile?.phone}</p>
-                  </div>
-                </div>
-                <div className="info-box full-width">
-                  <FiMapPin className="info-icon" />
-                  <div className="info-content">
-                    <label>Address</label>
-                    <p>{profile?.address}</p>
-                  </div>
-                </div>
-                <div className="info-box">
-                  <FiMapPin className="info-icon" />
-                  <div className="info-content">
-                    <label>Area</label>
-                    <p>{profile?.area || '—'}</p>
-                  </div>
-                </div>
+              <div className="pf-info-grid">
+                <Info icon={<FiUser />} label="Full name" value={profile?.fullName} />
+                <Info icon={<FiHash />} label="CNIC" value={profile?.cnic} />
+                <Info icon={<FiMail />} label="Email" value={profile?.email} />
+                <Info icon={<FiPhone />} label="Phone" value={profile?.phone} />
+                <Info icon={<FiMapPin />} label="Address" value={profile?.address} wide />
+                <Info icon={<FiMapPin />} label="Area" value={profile?.area} wide />
               </div>
-            </div>
+            </section>
           ) : (
-            <div className="card">
-              <h3>Edit Profile</h3>
-              <form onSubmit={handleUpdateProfile} className="profile-form">
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Full Name</label>
-                    <input 
-                      type="text" 
-                      value={profileForm.fullName} 
-                      onChange={(e) => setProfileForm({...profileForm, fullName: e.target.value})} 
-                      required 
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>Phone Number</label>
-                    <input 
-                      type="text" 
-                      value={profileForm.phone} 
-                      onChange={(e) => setProfileForm({...profileForm, phone: e.target.value})} 
-                      required 
-                    />
-                  </div>
+            <section className="pf-card">
+              <h3 className="pf-card-title">Edit profile</h3>
+              <form onSubmit={handleUpdateProfile} className="pf-form">
+                <div className="pf-row">
+                  <label className="pf-field">
+                    <span>Full name</span>
+                    <input className="pf-input" value={profileForm.fullName} required
+                      onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} />
+                  </label>
+                  <label className="pf-field">
+                    <span>Phone number</span>
+                    <input className="pf-input" value={profileForm.phone} required
+                      onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} />
+                  </label>
                 </div>
-                <div className="form-group">
-                  <label>Area</label>
-                  <input 
-                    type="text" 
-                    value={profileForm.area} 
-                    onChange={(e) => setProfileForm({...profileForm, area: e.target.value})} 
-                    placeholder="Enter your locality/area"
-                  />
-                </div>
-                <div className="form-group">
-                  <label>Full Address</label>
-                  <textarea 
-                    value={profileForm.address} 
-                    onChange={(e) => setProfileForm({...profileForm, address: e.target.value})} 
-                    required 
-                    rows={3}
-                  />
-                </div>
-                <div className="form-actions">
-                  <button type="button" className="btn btn--light" onClick={() => setIsEditing(false)}>Cancel</button>
-                  <button type="submit" className="btn btn--primary" disabled={saving}>
-                    {saving ? 'Saving...' : 'Update Profile'}
+                <label className="pf-field">
+                  <span>Area</span>
+                  <input className="pf-input" value={profileForm.area} placeholder="e.g. Model Town"
+                    onChange={(e) => setProfileForm({ ...profileForm, area: e.target.value })} />
+                </label>
+                <label className="pf-field">
+                  <span>Address</span>
+                  <textarea className="pf-input" rows={3} value={profileForm.address} required
+                    onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} />
+                </label>
+                <div className="pf-actions">
+                  <button type="button" className="pf-btn pf-btn--ghost" onClick={() => setIsEditing(false)}>Cancel</button>
+                  <button type="submit" className="pf-btn pf-btn--primary" disabled={savingProfile}>
+                    {savingProfile ? 'Saving...' : 'Save changes'}
                   </button>
                 </div>
               </form>
-            </div>
+            </section>
           )}
 
-          <div className="card">
-            <h3><FiLock /> Security Settings</h3>
-            <form onSubmit={handleChangePassword} className="profile-form">
-              <div className="form-row">
-                <div className="form-group">
-                  <label>Current Password</label>
-                  <input 
-                    type="password" 
-                    value={passForm.currentPassword} 
-                    onChange={(e) => setPassForm({...passForm, currentPassword: e.target.value})} 
-                    required 
-                  />
-                </div>
-                <div className="form-group">
-                  <label>New Password</label>
-                  <input 
-                    type="password" 
-                    value={passForm.newPassword} 
-                    onChange={(e) => setPassForm({...passForm, newPassword: e.target.value})} 
-                    required 
-                    minLength={6} 
-                  />
-                </div>
+          <section className="pf-card">
+            <h3 className="pf-card-title"><FiLock /> Security</h3>
+            <form onSubmit={handleChangePassword} className="pf-form">
+              <div className="pf-row">
+                <label className="pf-field">
+                  <span>Current password</span>
+                  <input className="pf-input" type="password" autoComplete="current-password" required
+                    value={passForm.currentPassword}
+                    onChange={(e) => setPassForm({ ...passForm, currentPassword: e.target.value })} />
+                </label>
+                <label className="pf-field">
+                  <span>New password</span>
+                  <input className="pf-input" type="password" autoComplete="new-password" required
+                    minLength={MIN_PASSWORD} value={passForm.newPassword}
+                    onChange={(e) => setPassForm({ ...passForm, newPassword: e.target.value })} />
+                  <small>At least {MIN_PASSWORD} characters.</small>
+                </label>
               </div>
-              <div className="form-actions">
-                <button type="submit" className="btn btn--primary" disabled={saving}>
-                  {saving ? 'Updating...' : 'Change Password'}
+              <div className="pf-actions">
+                <button type="submit" className="pf-btn pf-btn--primary" disabled={savingPass}>
+                  {savingPass ? 'Updating...' : 'Change password'}
                 </button>
               </div>
             </form>
-          </div>
+          </section>
         </div>
       </div>
     </div>

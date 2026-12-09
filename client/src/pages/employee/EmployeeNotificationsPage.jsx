@@ -24,7 +24,7 @@ export default function EmployeeNotificationsPage() {
         </div>
         <div style={{ display: 'flex', gap: '0.75rem' }}>
           <button className="btn-secondary" onClick={() => toast.success('All marked as read')}>Mark all as read</button>
-          <button className="icon-btn" style={{ background: '#f8fafc' }}><FiSettings /></button>
+          <button className="icon-btn" style={{ background: '#EEF2EF' }}><FiSettings /></button>
         </div>
       </div>
 
@@ -35,8 +35,8 @@ export default function EmployeeNotificationsPage() {
               key={n.id} 
               style={{ 
                 padding: '1.5rem', 
-                borderBottom: i === notifications.length - 1 ? 'none' : '1px solid #f1f5f9',
-                background: n.read ? 'white' : '#eff6ff',
+                borderBottom: i === notifications.length - 1 ? 'none' : '1px solid #EEF2EF',
+                background: n.read ? 'white' : '#EEF2EF',
                 display: 'flex', gap: '1.25rem',
                 transition: 'all 0.2s',
                 cursor: 'pointer'
@@ -44,8 +44,8 @@ export default function EmployeeNotificationsPage() {
             >
               <div style={{ 
                 width: '48px', height: '48px', borderRadius: '12px', 
-                background: n.type === 'alert' ? '#fef2f2' : n.type === 'task' ? '#eff6ff' : '#f8fafc',
-                color: n.type === 'alert' ? '#ef4444' : n.type === 'task' ? '#3b82f6' : '#64748b',
+                background: n.type === 'alert' ? '#FBE4E2' : n.type === 'task' ? '#EEF2EF' : '#EEF2EF',
+                color: n.type === 'alert' ? '#B3261E' : n.type === 'task' ? '#0B5563' : '#52616C',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem',
                 flexShrink: 0
               }}>
@@ -54,11 +54,11 @@ export default function EmployeeNotificationsPage() {
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                   <h4 style={{ margin: 0, fontWeight: n.read ? 600 : 700 }}>{n.title}</h4>
-                  <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{n.time}</span>
+                  <span style={{ fontSize: '0.75rem', color: '#7B8A94' }}>{n.time}</span>
                 </div>
-                <p style={{ margin: 0, color: '#64748b', fontSize: '0.9rem', lineHeight: '1.5' }}>{n.message}</p>
+                <p style={{ margin: 0, color: '#52616C', fontSize: '0.9rem', lineHeight: '1.5' }}>{n.message}</p>
               </div>
-              {!n.read && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3b82f6', marginTop: '4px' }}></div>}
+              {!n.read && <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#14212B', marginTop: '4px' }}></div>}
             </div>
           ))}
         </div>

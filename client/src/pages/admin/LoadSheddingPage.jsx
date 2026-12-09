@@ -19,7 +19,7 @@ export default function LoadSheddingPage() {
       key: 'area', label: 'Area',
       render: (s) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <FiMapPin style={{ color: '#94a3b8' }} />
+          <FiMapPin style={{ color: '#7B8A94' }} />
           <strong>{s.area}</strong>
         </div>
       )

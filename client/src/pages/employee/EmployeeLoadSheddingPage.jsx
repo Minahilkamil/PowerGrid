@@ -37,15 +37,15 @@ export default function EmployeeLoadSheddingPage() {
         </div>
       </div>
 
-      <div className="section-card" style={{ background: '#fef2f2', border: '1px solid #fee2e2', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#fee2e2', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
+      <div className="section-card" style={{ background: '#FBE4E2', border: '1px solid #FBE4E2', marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: '#FBE4E2', color: '#B3261E', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.25rem' }}>
           <FiAlertTriangle />
         </div>
         <div style={{ flex: 1 }}>
-          <strong style={{ color: '#991b1b', display: 'block' }}>Active Emergency Outage</strong>
-          <p style={{ color: '#b91c1c', fontSize: '0.9rem', margin: '2px 0' }}>Technical fault at Substation-A is causing unplanned outages in North Nazimabad Sector 5.</p>
+          <strong style={{ color: '#B3261E', display: 'block' }}>Active Emergency Outage</strong>
+          <p style={{ color: '#B3261E', fontSize: '0.9rem', margin: '2px 0' }}>Technical fault at Substation-A is causing unplanned outages in North Nazimabad Sector 5.</p>
         </div>
-        <button className="btn-primary" style={{ background: '#ef4444', borderColor: '#ef4444' }} onClick={() => toast.success('Updates sent to consumers!')}>
+        <button className="btn-primary" style={{ background: '#B3261E', borderColor: '#B3261E' }} onClick={() => toast.success('Updates sent to consumers!')}>
           Notify Consumers
         </button>
       </div>
@@ -69,14 +69,14 @@ export default function EmployeeLoadSheddingPage() {
               { area: 'Block 2, Gulshan', report: 'Cable fault reported by consumer', time: '15 mins ago' },
               { area: 'Phase 1, DHA', report: 'Transformer sparking reported', time: '1 hour ago' },
             ].map((r, i) => (
-              <div key={i} style={{ padding: '1rem 0', borderBottom: i === 0 ? '1px solid #f1f5f9' : 'none', display: 'flex', gap: '1rem' }}>
-                <div style={{ color: '#f59e0b' }}><FiInfo /></div>
+              <div key={i} style={{ padding: '1rem 0', borderBottom: i === 0 ? '1px solid #EEF2EF' : 'none', display: 'flex', gap: '1rem' }}>
+                <div style={{ color: '#9A6700' }}><FiInfo /></div>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{r.area}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#64748b' }}>{r.report}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '4px' }}>{r.time}</div>
+                  <div style={{ fontSize: '0.85rem', color: '#52616C' }}>{r.report}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#7B8A94', marginTop: '4px' }}>{r.time}</div>
                 </div>
-                <button style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: '#3b82f6', cursor: 'pointer' }}><FiChevronRight /></button>
+                <button style={{ marginLeft: 'auto', background: 'transparent', border: 'none', color: '#0B5563', cursor: 'pointer' }}><FiChevronRight /></button>
               </div>
             ))}
           </div>
@@ -93,7 +93,7 @@ export default function EmployeeLoadSheddingPage() {
               <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{z.name}</div>
-                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>Current Load: {z.load}</div>
+                  <div style={{ fontSize: '0.8rem', color: '#52616C' }}>Current Load: {z.load}</div>
                 </div>
                 <Badge value={z.status} color={z.status === 'Stable' ? 'green' : 'orange'} />
               </div>

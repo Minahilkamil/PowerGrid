@@ -1,63 +1,82 @@
+import { canAccessConsumer, forbidden } from '../utils/access.js';
 import Bill from '../models/Bill.js';
 import MeterReading from '../models/MeterReading.js';
 import Consumer from '../models/Consumer.js';
 import { calculateBill, LATE_FEE } from '../utils/billCalculator.js';
 import sendNotification from '../utils/sendNotification.js';
+import { tariffFor } from '../utils/tariff.js';
 
 // @desc    Generate a bill from a meter reading
 // @route   POST /api/bills/generate
 // @access  Private/Admin|Employee
+// Creates one bill from a meter reading using the tariff of the consumer's connection type.
+const createBillFromReading = async (reading, dueDate, userId) => {
+  const tariff = await tariffFor(reading.consumer.connectionType);
+  const { baseAmount, fuelAdjustment, serviceTax, meterRent, totalAmount, breakdown } = calculateBill(reading.unitsConsumed, tariff);
+  const billDueDate = dueDate ? new Date(dueDate) : new Date(Date.now() + 15 * 24 * 60 * 60 * 1000); // 15 days from now
+
+  const bill = await Bill.create({
+    consumer: reading.consumer._id,
+    meterReading: reading._id,
+    meterNumber: reading.meterNumber,
+    month: reading.month,
+    year: reading.year,
+    unitsConsumed: reading.unitsConsumed,
+    baseAmount, fuelAdjustment, serviceTax, meterRent, breakdown,
+    lateFee: 0,
+    totalAmount,
+    status: 'pending',
+    dueDate: billDueDate,
+    generatedBy: userId,
+  });
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  await sendNotification(
+    reading.consumer._id,
+    'New bill generated',
+    `Your electricity bill for ${monthNames[reading.month - 1]} ${reading.year} is ready. Amount due: PKR ${totalAmount}. Due date: ${billDueDate.toDateString()}.`,
+    'bill_generated'
+  );
+  return bill;
+};
+
+// @desc    Generate a bill from one meter reading
+// @route   POST /api/bills/generate
+// @access  Private/Admin
 export const generateBill = async (req, res, next) => {
   try {
     const { readingId, dueDate } = req.body;
-
     const reading = await MeterReading.findById(readingId).populate('consumer');
-    if (!reading) {
-      return res.status(404).json({ success: false, message: 'Meter reading not found' });
-    }
-
-    // Prevent duplicate bill for same reading
-    const existingBill = await Bill.findOne({ meterReading: readingId });
-    if (existingBill) {
+    if (!reading) return res.status(404).json({ success: false, message: 'Meter reading not found' });
+    if (await Bill.findOne({ meterReading: readingId })) {
       return res.status(400).json({ success: false, message: 'Bill already generated for this reading' });
     }
-
-    const { baseAmount, fuelAdjustment, serviceTax, meterRent, totalAmount } =
-      calculateBill(reading.unitsConsumed);
-
-    const billDueDate = dueDate
-      ? new Date(dueDate)
-      : new Date(Date.now() + 15 * 24 * 60 * 60 * 1000); // 15 days from now
-
-    const bill = await Bill.create({
-      consumer: reading.consumer._id,
-      meterReading: reading._id,
-      meterNumber: reading.meterNumber,
-      month: reading.month,
-      year: reading.year,
-      unitsConsumed: reading.unitsConsumed,
-      baseAmount,
-      fuelAdjustment,
-      serviceTax,
-      meterRent,
-      lateFee: 0,
-      totalAmount,
-      status: 'pending',
-      dueDate: billDueDate,
-      generatedBy: req.user._id,
-    });
-
-    // Send notification to consumer
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    await sendNotification(
-      reading.consumer._id,
-      'New Bill Generated',
-      `Your electricity bill for ${monthNames[reading.month - 1]} ${reading.year} has been generated. Amount due: PKR ${totalAmount}. Due date: ${billDueDate.toDateString()}.`,
-      'bill_generated'
-    );
-
+    const bill = await createBillFromReading(reading, dueDate, req.user._id);
     res.status(201).json({ success: true, data: bill });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Generate bills for every reading that has none yet (optionally only one month)
+// @route   POST /api/bills/generate-all
+// @access  Private/Admin
+export const generateAllBills = async (req, res, next) => {
+  try {
+    const { month, year, dueDate } = req.body || {};
+    const billed = await Bill.distinct('meterReading');
+    const filter = { _id: { $nin: billed } };
+    if (month) filter.month = Number(month);
+    if (year) filter.year = Number(year);
+    const readings = await MeterReading.find(filter).populate('consumer');
+
+    let created = 0;
+    for (const reading of readings) {
+      if (!reading.consumer) continue;
+      await createBillFromReading(reading, dueDate, req.user._id);
+      created++;
+    }
+    res.status(201).json({ success: true, created, message: created ? `${created} bill(s) generated` : 'No readings are waiting to be billed' });
   } catch (error) {
     next(error);
   }
@@ -116,6 +135,8 @@ export const getBill = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Bill not found' });
     }
 
+    if (!(await canAccessConsumer(req.user, bill.consumer?._id))) return forbidden(res);
+
     res.status(200).json({ success: true, data: bill });
   } catch (error) {
     next(error);
@@ -130,6 +151,8 @@ export const getConsumerBills = async (req, res, next) => {
     const page = parseInt(req.query.page, 10) || 1;
     const limit = parseInt(req.query.limit, 10) || 10;
     const skip = (page - 1) * limit;
+
+    if (!(await canAccessConsumer(req.user, req.params.consumerId))) return forbidden(res);
 
     const filter = { consumer: req.params.consumerId };
     if (req.query.status) filter.status = req.query.status;
@@ -160,21 +183,26 @@ export const getConsumerBills = async (req, res, next) => {
 // @access  Private/Admin|Employee
 export const markOverdue = async (req, res, next) => {
   try {
-    const now = new Date();
+    const overdue = await Bill.find({ status: 'pending', dueDate: { $lt: new Date() } }).populate('consumer', 'connectionType');
+    const tariffs = {};
+    let modifiedCount = 0;
 
-    const result = await Bill.updateMany(
-      { status: 'pending', dueDate: { $lt: now } },
-      {
-        $set: { status: 'overdue' },
-        $inc: { lateFee: LATE_FEE, totalAmount: LATE_FEE },
+    for (const bill of overdue) {
+      const type = bill.consumer?.connectionType || 'residential';
+      tariffs[type] = tariffs[type] || (await tariffFor(type));
+      const fee = tariffs[type].lateFee ?? LATE_FEE;
+      bill.status = 'overdue';
+      bill.lateFee = (bill.lateFee || 0) + fee;
+      bill.totalAmount = parseFloat(((bill.totalAmount || 0) + fee).toFixed(2));
+      await bill.save();
+      modifiedCount++;
+      if (bill.consumer) {
+        await sendNotification(bill.consumer._id, 'Bill overdue',
+          `Your bill ${bill.billNumber || ''} is past its due date. A late fee of PKR ${fee} was added. New total: PKR ${bill.totalAmount}.`, 'payment_reminder');
       }
-    );
+    }
 
-    res.status(200).json({
-      success: true,
-      message: `${result.modifiedCount} bill(s) marked as overdue`,
-      modifiedCount: result.modifiedCount,
-    });
+    res.status(200).json({ success: true, message: `${modifiedCount} bill(s) marked as overdue`, modifiedCount });
   } catch (error) {
     next(error);
   }
@@ -193,6 +221,8 @@ export const downloadBill = async (req, res, next) => {
     if (!bill) {
       return res.status(404).json({ success: false, message: 'Bill not found' });
     }
+
+    if (!(await canAccessConsumer(req.user, bill.consumer?._id))) return forbidden(res);
 
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'];

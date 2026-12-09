@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { body } from 'express-validator';
 import {
   generateBill,
+  generateAllBills,
   getBills,
   getBill,
   getConsumerBills,
@@ -17,13 +18,14 @@ router.use(protect);
 
 router.post(
   '/generate',
-  authorize('admin', 'employee'),
+  authorize('admin'),
   [body('readingId').notEmpty().withMessage('Reading ID is required')],
   validate,
   generateBill
 );
 
-router.put('/mark-overdue', authorize('admin', 'employee'), markOverdue);
+router.post('/generate-all', authorize('admin'), generateAllBills);
+router.put('/mark-overdue', authorize('admin'), markOverdue);
 
 router.get('/', authorize('admin', 'employee'), getBills);
 router.get('/consumer/:consumerId', getConsumerBills);

@@ -8,8 +8,8 @@
 /* ── Root ─────────────────────────────────────────────────────────────────── */
 .login-root {
   display: flex;
-  height: 100vh;          /* exact viewport — no scroll */
-  overflow: hidden;
+  height: 100vh;          /* Fixed height to prevent page scrolling */
+  overflow: hidden;       /* Hide main scrollbar */
   background: #060d1f;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   position: relative;
@@ -64,10 +64,11 @@
 ══════════════════════════════════════════════════════════════════════════ */
 .login-left {
   flex: 1;
-  padding: 1.5rem 2.5rem;   /* even tighter */
+  padding: 3rem 4rem;      /* Spacious, premium padding */
   display: flex;
   flex-direction: column;
-  gap: 1rem;                /* further reduced gap */
+  justify-content: center;
+  gap: 2rem;
   position: relative;
   z-index: 1;
   overflow: hidden;
@@ -110,28 +111,28 @@
 }
 
 /* Hero */
-.login-hero { display: flex; flex-direction: column; gap: 1rem; }
+.login-hero { display: flex; flex-direction: column; gap: 1.25rem; }
 
 .hero-badge {
   display: inline-flex;
   align-items: center;
-  gap: .5rem;
+  gap: .35rem;
   background: rgba(59,130,246,.12);
   border: 1px solid rgba(59,130,246,.25);
   color: #93c5fd;
-  font-size: .75rem;
+  font-size: .65rem;          /* Smaller badge */
   font-weight: 600;
-  padding: .35rem .85rem;
+  padding: .25rem .65rem;
   border-radius: 999px;
   width: fit-content;
   letter-spacing: .3px;
 }
 
 .hero-badge-dot {
-  width: 7px; height: 7px;
+  width: 5px; height: 5px;    /* Smaller dot */
   background: #22c55e;
   border-radius: 50%;
-  box-shadow: 0 0 6px #22c55e;
+  box-shadow: 0 0 4px #22c55e;
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -141,11 +142,11 @@
 }
 
 .hero-title {
-  font-size: 1.85rem;          /* reduced further */
+  font-size: 3rem;           /* Large, bold, impactful */
   font-weight: 900;
   color: #fff;
-  line-height: 1.1;           /* tighter line height */
-  letter-spacing: -.8px;
+  line-height: 1.1;
+  letter-spacing: -1.5px;
 }
 
 .hero-title-accent {
@@ -156,10 +157,10 @@
 }
 
 .hero-subtitle {
-  font-size: .85rem;         /* slightly smaller */
-  color: rgba(255,255,255,.55);
-  line-height: 1.5;          /* tighter */
-  max-width: 420px;
+  font-size: 1.1rem;
+  color: rgba(255,255,255,.5);
+  line-height: 1.7;
+  max-width: 520px;
 }
 
 /* Stats row */
@@ -171,121 +172,119 @@
 .stat-pill {
   background: rgba(255,255,255,.05);
   border: 1px solid rgba(255,255,255,.1);
-  padding: .45rem .85rem;     /* even tighter */
-  border-radius: 12px;
+  padding: 1.25rem;
+  border-radius: 20px;
   text-align: center;
   backdrop-filter: blur(10px);
-  transition: background .2s;
+  transition: all .3s ease;
   flex: 1;
 }
 
-.stat-pill:hover { background: rgba(255,255,255,.09); }
-
 .stat-pill-value {
   display: block;
-  font-size: 1.1rem;          /* reduced from 1.2rem */
+  font-size: 1.75rem;
   font-weight: 800;
   color: #fff;
-  letter-spacing: -.3px;
-  margin-bottom: .1rem;
+  letter-spacing: -1px;
+  margin-bottom: .25rem;
 }
 
 .stat-pill-label {
-  font-size: .65rem;          /* reduced from .7rem */
-  color: rgba(255,255,255,.45);
+  font-size: .75rem;
+  color: rgba(255,255,255,.4);
   text-transform: uppercase;
-  letter-spacing: .6px;
+  letter-spacing: 1.5px;
   font-weight: 700;
-  margin-top: .1rem;
 }
 
 /* Feature grid */
 .feature-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: .75rem;
+  gap: 1rem;
 }
 
 .feature-card {
   display: flex;
   align-items: center;
-  gap: .65rem;
-  background: rgba(255,255,255,.04);
-  border: 1px solid rgba(255,255,255,.07);
-  border-radius: 12px;
-  padding: .65rem .85rem;    /* tighter */
-  transition: all .25s cubic-bezier(.4,0,.2,1);
+  gap: 1rem;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
   cursor: default;
 }
 
 .feature-card:hover {
-  background: rgba(255,255,255,.08);
-  border-color: rgba(59,130,246,.3);
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  background: rgba(255,255,255,.07);
+  border-color: rgba(59,130,246,.25);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0,0,0,.3);
 }
 
 .feature-card-icon {
-  width: 32px;
-  height: 32px;
-  background: rgba(255,255,255,.05);
-  border-radius: 10px;
+  width: 40px;
+  height: 40px;
+  background: rgba(255,255,255,.04);
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #3b82f6;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
 .feature-card-label {
-  font-size: .85rem;
+  font-size: 1rem;
   font-weight: 700;
-  color: rgba(255,255,255,.9);
-  line-height: 1.3;
+  color: rgba(255,255,255,.95);
+  line-height: 1.4;
 }
 
 .feature-card-desc {
-  font-size: .72rem;
-  color: rgba(255,255,255,.45);
-  margin-top: .15rem;
-  line-height: 1.4;
+  display: none;            /* Hide description to fit everything */
 }
 
 /* Trust bar */
 .trust-bar {
   display: flex;
   align-items: center;
-  gap: .6rem;
-  font-size: .75rem;
+  gap: .4rem;
+  font-size: .65rem;          /* Very small */
   color: rgba(255,255,255,.3);
-  padding-top: .5rem;
+  padding-top: .35rem;
   border-top: 1px solid rgba(255,255,255,.06);
 }
 
-.trust-bar svg { font-size: .9rem; color: #22c55e; flex-shrink: 0; }
+.trust-bar svg { font-size: .75rem; color: #22c55e; flex-shrink: 0; }
 
 /* ══════════════════════════════════════════════════════════════════════════
    RIGHT PANEL
 ══════════════════════════════════════════════════════════════════════════ */
 .login-right {
-  width: 480px;
+  width: 460px;             /* Slightly narrower */
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.5rem;
+  padding: 1rem;
   position: relative;
   z-index: 1;
-  overflow-y: auto;          /* scroll only if card overflows */
-  overflow-x: hidden;
+  overflow: hidden;         /* Remove internal scroll */
+  height: 100vh;
 }
 
 /* ── Login Card ─────────────────────────────────────────────────────────── */
 .login-card {
   background: rgba(255,255,255,.97);
   border-radius: 24px;
-  padding: 1.5rem 2.25rem;     /* even tighter */
+  padding: 2rem 2.5rem;     /* Restored professional padding */
   width: 100%;
+  max-height: 95%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;             /* Balanced gap */
   box-shadow:
     0 0 0 1px rgba(255,255,255,.1),
     0 24px 64px rgba(0,0,0,.4),
@@ -302,11 +301,11 @@
 /* Card header */
 .login-card-header {
   text-align: center;
-  margin-bottom: 1rem;     /* even tighter */
+  margin-bottom: 0.65rem;
 }
 
 .login-card-logo {
-  width: 54px; height: 54px; /* reduced from 64px */
+  width: 54px; height: 54px;
   background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
   border-radius: 16px;
   display: flex;
@@ -321,11 +320,10 @@
 
 .login-card-logo:hover {
   transform: rotate(-5deg) scale(1.05);
-  box-shadow: 0 12px 32px rgba(29,78,216,.45);
 }
 
 .login-card-header h2 {
-  font-size: 1.65rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -.4px;
@@ -338,7 +336,7 @@
 }
 
 /* ── Login Form ─────────────────────────────────────────────────────────── */
-.login-form { display: flex; flex-direction: column; gap: .85rem; } /* reduced from 1.1rem */
+.login-form { display: flex; flex-direction: column; gap: 1rem; }
 
 .lf-group { display: flex; flex-direction: column; gap: .35rem; }
 
@@ -377,7 +375,7 @@
 
 .lf-icon {
   position: absolute;
-  left: .95rem;
+  left: 1rem;
   color: #94a3b8;
   font-size: 1rem;
   pointer-events: none;
@@ -389,10 +387,10 @@
 
 .lf-input-wrap input {
   width: 100%;
-  padding: .7rem .9rem .7rem 2.75rem;  /* slightly less vertical */
+  padding: .85rem 1rem .85rem 2.85rem;
   border: 2px solid #e2e8f0;
   border-radius: 12px;
-  font-size: .875rem;
+  font-size: .95rem;
   color: #0f172a;
   background: #f8fafc;
   outline: none;
@@ -410,7 +408,7 @@
 
 .lf-eye {
   position: absolute;
-  right: .9rem;
+  right: 1rem;
   background: none;
   border: none;
   color: #94a3b8;
@@ -436,14 +434,14 @@
   color: #fff;
   border: none;
   border-radius: 12px;
-  font-size: .95rem;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all .25s cubic-bezier(.4,0,.2,1);
   box-shadow: 0 4px 16px rgba(29,78,216,.35);
   letter-spacing: .2px;
   font-family: 'Inter', sans-serif;
-  margin-top: .25rem;
+  margin-top: .5rem;
   position: relative;
   overflow: hidden;
 }
@@ -490,9 +488,9 @@
   display: flex;
   align-items: center;
   gap: .75rem;
-  margin: 1rem 0 .75rem;
+  margin: 0.5rem 0 0.35rem;  /* Even tighter margin */
   color: #94a3b8;
-  font-size: .78rem;
+  font-size: .7rem;          /* Smaller text */
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .5px;
@@ -508,17 +506,19 @@
 
 /* ── Registration Cards ──────────────────────────────────────────────────── */
 .reg-cards {
-  display: flex;
-  flex-direction: column;
-  gap: .65rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;                /* More space between cards */
 }
 
 .reg-card {
   display: flex;
+  flex-direction: row;      /* Side by side icons/text again */
   align-items: center;
+  text-align: left;
   gap: .85rem;
-  padding: .9rem 1rem;
-  border-radius: 14px;
+  padding: 1rem;            /* Professional padding */
+  border-radius: 16px;
   border: 1.5px solid #e2e8f0;
   background: #f8fafc;
   text-decoration: none;
@@ -528,48 +528,21 @@
   overflow: hidden;
 }
 
-.reg-card::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 3px;
-  border-radius: 0 2px 2px 0;
-  transition: opacity .2s;
-  opacity: 0;
-}
-
-.reg-card--consumer::before { background: #3b82f6; }
-.reg-card--employee::before { background: #8b5cf6; }
-
 .reg-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(0,0,0,.08);
 }
 
-.reg-card--consumer:hover {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-}
-
-.reg-card--consumer:hover::before { opacity: 1; }
-
-.reg-card--employee:hover {
-  border-color: #ddd6fe;
-  background: #f5f3ff;
-}
-
-.reg-card--employee:hover::before { opacity: 1; }
-
 .reg-card-icon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
+  font-size: 1.25rem;
   width: 40px; height: 40px;
+  background: #fff;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  flex-shrink: 0;
 }
 
 .reg-card-body { flex: 1; min-width: 0; }
@@ -578,25 +551,18 @@
   font-size: .875rem;
   font-weight: 700;
   color: #0f172a;
-  margin-bottom: .2rem;
+  margin-bottom: .15rem;
 }
 
 .reg-card-desc {
-  font-size: .75rem;
+  font-size: .72rem;
   color: #64748b;
-  line-height: 1.4;
+  line-height: 1.3;
+  display: block;           /* Show desc back */
 }
 
 .reg-card-arrow {
-  color: #94a3b8;
-  font-size: 1rem;
-  flex-shrink: 0;
-  transition: transform .2s, color .2s;
-}
-
-.reg-card:hover .reg-card-arrow {
-  transform: translateX(3px);
-  color: #3b82f6;
+  display: none; /* Hide arrow to save space */
 }
 
 /* ── Admin note ──────────────────────────────────────────────────────────── */

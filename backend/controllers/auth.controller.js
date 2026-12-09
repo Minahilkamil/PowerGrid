@@ -175,20 +175,29 @@ export const getMe = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
   try {
     const user = await User.findOne({ email: req.body.email });
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'No user found with that email' });
-    }
+    const generic = {
+      success: true,
+      message: 'If an account exists for that email, reset instructions have been sent.',
+    };
+
+    // Same response whether or not the email exists (prevents account enumeration)
+    if (!user) return res.status(200).json(generic);
 
     const resetToken = user.getResetPasswordToken();
     await user.save({ validateBeforeSave: false });
 
-    // In production you'd email this token. For dev, return it directly.
-    res.status(200).json({
-      success: true,
-      message: 'Reset token generated (dev mode — token returned in response)',
-      resetToken,
-      resetUrl: `/api/auth/reset-password/${resetToken}`,
-    });
+    // Development only: return the token so the flow can be tested without email.
+    // In production the token must be EMAILED to the user, never returned in the response.
+    if (process.env.NODE_ENV !== 'production') {
+      return res.status(200).json({
+        ...generic,
+        message: 'Reset token generated (development mode only)',
+        resetToken,
+      });
+    }
+
+    // TODO: send `resetToken` by email (Resend / Nodemailer)
+    return res.status(200).json(generic);
   } catch (error) {
     next(error);
   }
@@ -253,6 +262,9 @@ export const updateProfile = async (req, res, next) => {
 // @access  Private
 export const changePassword = async (req, res, next) => {
   try {
+    if (!req.body.newPassword || String(req.body.newPassword).length < 6) {
+      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
+    }
     const user = await User.findById(req.user.id).select('+password');
 
     if (!(await user.matchPassword(req.body.currentPassword))) {

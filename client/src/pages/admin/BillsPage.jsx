@@ -36,7 +36,7 @@ export default function BillsPage() {
 
   const openGenerateModal = async () => {
     try {
-      const res = await meterAPI.getAll({ limit: 100 });
+      const res = await meterAPI.getUnbilled();
       setReadings(res.data.data);
       setModal(true);
     } catch { toast.error('Failed to load readings'); }
@@ -46,8 +46,8 @@ export default function BillsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      await billAPI.generate(form);
-      toast.success('Bill generated!');
+      const res = await billAPI.generateAll({ dueDate: form.dueDate || undefined });
+      toast.success(res.data.message || 'Bills generated');
       setModal(false);
       load();
     } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
@@ -80,8 +80,8 @@ export default function BillsPage() {
       <div className="page-header-row">
         <div><h1>Bills</h1><p>{total} total bills</p></div>
         <div style={{display:'flex',gap:'.75rem'}}>
-          <button className="btn-add" style={{background:'linear-gradient(135deg,#d97706,#f59e0b)'}} onClick={handleMarkOverdue}><FiAlertCircle /> Mark Overdue</button>
-          <button className="btn-add" onClick={openGenerateModal}><FiPlus /> Generate Bill</button>
+          <button className="btn btn-secondary" onClick={handleMarkOverdue}><FiAlertCircle /> Mark overdue</button>
+          <button className="btn-add" onClick={openGenerateModal}><FiPlus /> Generate bills</button>
         </div>
       </div>
 
@@ -103,26 +103,30 @@ export default function BillsPage() {
         </div>
       </div>
 
-      <Modal open={modal} onClose={() => setModal(false)} title="Generate Bill" width="500px">
+      <Modal open={modal} onClose={() => setModal(false)} title="Generate bills" width="520px">
         <form onSubmit={handleGenerate} className="modal-form">
-          <div className="form-group">
-            <label>Select Meter Reading</label>
-            <select value={form.readingId} onChange={(e) => setForm({...form,readingId:e.target.value})} required>
-              <option value="">Select reading...</option>
-              {readings.map((r) => (
-                <option key={r._id} value={r._id}>
-                  {r.consumer?.fullName} — {MONTHS[r.month-1]} {r.year} ({r.unitsConsumed} units)
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="form-group">
-            <label>Due Date (optional)</label>
-            <input type="date" value={form.dueDate} onChange={(e) => setForm({...form,dueDate:e.target.value})} />
-          </div>
+          {readings.length === 0 ? (
+            <p className="empty-msg">Every recorded reading already has a bill. New readings recorded by employees will show up here.</p>
+          ) : (
+            <>
+              <p className="muted" style={{ marginBottom: 10 }}>{readings.length} reading{readings.length === 1 ? '' : 's'} waiting to be billed. Each bill uses the current tariff for the consumer's connection type.</p>
+              <div className="card" style={{ maxHeight: 220, overflowY: 'auto', marginBottom: 14 }}>
+                {readings.map((r) => (
+                  <div className="transaction-item row-between" key={r._id} style={{ padding: '10px 14px' }}>
+                    <span><strong>{r.consumer?.fullName}</strong> <span className="muted small">{r.meterNumber}</span></span>
+                    <span className="muted small">{MONTHS[r.month - 1]} {r.year} · {r.unitsConsumed} units</span>
+                  </div>
+                ))}
+              </div>
+              <div className="form-group">
+                <label>Due date (optional, default 15 days from today)</label>
+                <input type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
+              </div>
+            </>
+          )}
           <div className="modal-actions">
-            <button type="button" className="btn-cancel" onClick={() => setModal(false)}>Cancel</button>
-            <button type="submit" className="btn-save" disabled={saving}>{saving?'Generating...':'Generate Bill'}</button>
+            <button type="button" className="btn-cancel" onClick={() => setModal(false)}>Close</button>
+            {readings.length > 0 && <button type="submit" className="btn-save" disabled={saving}>{saving ? 'Generating…' : `Generate ${readings.length} bill${readings.length === 1 ? '' : 's'}`}</button>}
           </div>
         </form>
       </Modal>

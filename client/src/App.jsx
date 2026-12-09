@@ -18,11 +18,8 @@ import BillDetailPage from './pages/admin/BillDetailPage.jsx';
 import PaymentsPage from './pages/admin/PaymentsPage.jsx';
 import ComplaintsPage from './pages/admin/ComplaintsPage.jsx';
 import LoadSheddingPage from './pages/admin/LoadSheddingPage.jsx';
-import TheftDetectionPage from './pages/admin/TheftDetectionPage.jsx';
 import ReportsPage from './pages/admin/ReportsPage.jsx';
 import NotificationsPage from './pages/admin/NotificationsPage.jsx';
-import SecurityPage from './pages/admin/SecurityPage.jsx';
-import PlaceholderPage from './pages/admin/PlaceholderPage.jsx';
 import ConsumerDashboard from './pages/consumer/ConsumerDashboard.jsx';
 import ConsumerBillsPage from './pages/consumer/ConsumerBillsPage.jsx';
 import ConsumerPaymentsPage from './pages/consumer/ConsumerPaymentsPage.jsx';
@@ -37,19 +34,9 @@ import ConsumerSupportPage from './pages/consumer/ConsumerSupportPage.jsx';
 
 // Employee Pages
 import EmployeeDashboard from './pages/employee/EmployeeDashboard.jsx';
-import EmployeeProfilePage from './pages/employee/EmployeeProfilePage.jsx';
-import EmployeeTasksPage from './pages/employee/EmployeeTasksPage.jsx';
-import EmployeeAttendancePage from './pages/employee/EmployeeAttendancePage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 import EmployeeMeterReadingsPage from './pages/employee/EmployeeMeterReadingsPage.jsx';
 import EmployeeComplaintsPage from './pages/employee/EmployeeComplaintsPage.jsx';
-import EmployeeFieldServicePage from './pages/employee/EmployeeFieldServicePage.jsx';
-import EmployeeMaintenancePage from './pages/employee/EmployeeMaintenancePage.jsx';
-import EmployeeInventoryPage from './pages/employee/EmployeeInventoryPage.jsx';
-import EmployeePerformancePage from './pages/employee/EmployeePerformancePage.jsx';
-import EmployeeLoadSheddingPage from './pages/employee/EmployeeLoadSheddingPage.jsx';
-import EmployeeNotificationsPage from './pages/employee/EmployeeNotificationsPage.jsx';
-import EmployeeReportsPage from './pages/employee/EmployeeReportsPage.jsx';
-import EmployeePlaceholderPage from './pages/employee/EmployeePlaceholderPage.jsx';
 
 import Layout from './components/Layout.jsx';
 
@@ -97,10 +84,9 @@ export default function App() {
             <Route path="payments" element={<PaymentsPage />} />
             <Route path="complaints" element={<ComplaintsPage />} />
             <Route path="load-shedding" element={<LoadSheddingPage />} />
-            <Route path="theft-detection" element={<TheftDetectionPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            <Route path="security" element={<SecurityPage />} />
+            <Route path="account" element={<AccountPage />} />
           </Route>
 
           {/* Employee */}
@@ -110,18 +96,9 @@ export default function App() {
             </ProtectedRoute>
           }>
             <Route path="dashboard" element={<EmployeeDashboard />} />
-            <Route path="tasks" element={<EmployeeTasksPage />} />
-            <Route path="attendance" element={<EmployeeAttendancePage />} />
             <Route path="meter-readings" element={<EmployeeMeterReadingsPage />} />
             <Route path="complaints" element={<EmployeeComplaintsPage />} />
-            <Route path="field-service" element={<EmployeeFieldServicePage />} />
-            <Route path="maintenance" element={<EmployeeMaintenancePage />} />
-            <Route path="inventory" element={<EmployeeInventoryPage />} />
-            <Route path="performance" element={<EmployeePerformancePage />} />
-            <Route path="load-shedding" element={<EmployeeLoadSheddingPage />} />
-            <Route path="notifications" element={<EmployeeNotificationsPage />} />
-            <Route path="reports" element={<EmployeeReportsPage />} />
-            <Route path="profile" element={<EmployeeProfilePage />} />
+            <Route path="profile" element={<AccountPage />} />
           </Route>
 
           {/* Consumer */}
@@ -146,7 +123,7 @@ export default function App() {
           <Route path="/unauthorized" element={
             <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',flexDirection:'column',gap:'1rem'}}>
               <h1>403 — Unauthorized</h1>
-              <a href="/" style={{color:'#3b82f6'}}>Go Home</a>
+              <a href="/" style={{color:'#0B5563'}}>Go Home</a>
             </div>
           } />
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -52,6 +52,11 @@ const billSchema = new mongoose.Schema(
       required: true,
       default: 50,
     },
+    // Slab split at the time of issue, so later tariff changes never rewrite old bills
+    breakdown: [{
+      _id: false,
+      from: Number, to: Number, units: Number, rate: Number, amount: Number,
+    }],
     lateFee: {
       type: Number,
       default: 0,

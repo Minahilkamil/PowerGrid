@@ -66,14 +66,14 @@ export default function EmployeeTasksPage() {
       render: (r) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div style={{ 
-            width: '32px', height: '32px', borderRadius: '8px', background: '#eff6ff', 
-            color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center'
+            width: '32px', height: '32px', borderRadius: '8px', background: '#EEF2EF', 
+            color: '#0B5563', display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
             <FiBriefcase size={16} />
           </div>
           <div>
             <div style={{ fontWeight: 600 }}>{r.type}</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.id}</div>
+            <div style={{ fontSize: '0.75rem', color: '#52616C' }}>{r.id}</div>
           </div>
         </div>
       )
@@ -83,7 +83,7 @@ export default function EmployeeTasksPage() {
       render: (r) => (
         <div>
           <div style={{ fontWeight: 500 }}>{r.consumer}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}><FiMapPin size={10} /> {r.area}</div>
+          <div style={{ fontSize: '0.75rem', color: '#52616C' }}><FiMapPin size={10} /> {r.area}</div>
         </div>
       )
     },
@@ -94,7 +94,7 @@ export default function EmployeeTasksPage() {
     {
       key: 'deadline', label: 'Deadline',
       render: (r) => (
-        <div style={{ fontSize: '0.85rem', color: '#ef4444', fontWeight: 500 }}>
+        <div style={{ fontSize: '0.85rem', color: '#B3261E', fontWeight: 500 }}>
           <FiClock size={12} style={{marginRight: '4px'}} /> {r.deadline.split(' ')[0]}
         </div>
       )
@@ -130,7 +130,7 @@ export default function EmployeeTasksPage() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-          <div className="tabs" style={{ display: 'flex', background: '#f1f5f9', padding: '4px', borderRadius: '10px' }}>
+          <div className="tabs" style={{ display: 'flex', background: '#EEF2EF', padding: '4px', borderRadius: '10px' }}>
             {['all', 'pending', 'in-progress', 'completed'].map(tab => (
               <button 
                 key={tab}
@@ -138,7 +138,7 @@ export default function EmployeeTasksPage() {
                 style={{ 
                   padding: '8px 16px', border: 'none', borderRadius: '8px', cursor: 'pointer',
                   background: activeTab === tab ? 'white' : 'transparent',
-                  color: activeTab === tab ? '#1e293b' : '#64748b',
+                  color: activeTab === tab ? '#0B5563' : '#52616C',
                   fontWeight: activeTab === tab ? 600 : 500,
                   boxShadow: activeTab === tab ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                   textTransform: 'capitalize',
@@ -163,27 +163,27 @@ export default function EmployeeTasksPage() {
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem', alignItems: 'flex-start' }}>
               <div>
                 <h2 style={{ margin: 0 }}>{selectedTask.type}</h2>
-                <span style={{ color: '#64748b', fontSize: '0.9rem' }}>Task ID: {selectedTask.id}</span>
+                <span style={{ color: '#52616C', fontSize: '0.9rem' }}>Task ID: {selectedTask.id}</span>
               </div>
               <Badge value={selectedTask.status} />
             </div>
 
             <div className="detail-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
               <div className="detail-item">
-                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Consumer Name</label>
+                <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Consumer Name</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                   <FiUser className="text-blue" /> {selectedTask.consumer}
                 </div>
               </div>
               <div className="detail-item">
-                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Priority Level</label>
+                <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Priority Level</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                   <FiAlertCircle className={selectedTask.priority === 'emergency' ? 'text-red' : 'text-orange'} /> 
                   <span style={{textTransform: 'capitalize'}}>{selectedTask.priority}</span>
                 </div>
               </div>
               <div className="detail-item" style={{ gridColumn: 'span 2' }}>
-                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Site Address</label>
+                <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Site Address</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                   <FiMapPin className="text-blue" /> {selectedTask.address}
                 </div>
@@ -192,16 +192,16 @@ export default function EmployeeTasksPage() {
               {selectedTask.status === 'in-progress' && (
                 <>
                   <div className="detail-item" style={{ gridColumn: 'span 2' }}>
-                    <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>Task Progress ({taskProgress}%)</label>
+                    <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>Task Progress ({taskProgress}%)</label>
                     <input 
                       type="range" min="0" max="100" 
                       value={taskProgress} 
                       onChange={(e) => setTaskProgress(e.target.value)}
-                      style={{ width: '100%', accentColor: '#3b82f6' }} 
+                      style={{ width: '100%', accentColor: '#0B5563' }} 
                     />
                   </div>
                   <div className="detail-item" style={{ gridColumn: 'span 2' }}>
-                    <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Field Notes</label>
+                    <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Field Notes</label>
                     <textarea 
                       className="modal-input" 
                       placeholder="Add observations or notes..." 
@@ -214,14 +214,14 @@ export default function EmployeeTasksPage() {
               )}
 
               <div className="detail-item">
-                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Assigned On</label>
+                <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Assigned On</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                   <FiCalendar className="text-blue" /> {selectedTask.assignedDate}
                 </div>
               </div>
               <div className="detail-item">
-                <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Deadline</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500, color: '#ef4444' }}>
+                <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Deadline</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500, color: '#B3261E' }}>
                   <FiClock /> {selectedTask.deadline}
                 </div>
               </div>
@@ -231,7 +231,7 @@ export default function EmployeeTasksPage() {
               {selectedTask.status === 'pending' && (
                 <>
                   <button className="btn-primary" style={{ flex: 1 }} onClick={() => handleStatusUpdate(selectedTask.id, 'accepted')}>Accept Task</button>
-                  <button className="btn-secondary" style={{ flex: 1, color: '#ef4444' }} onClick={() => handleStatusUpdate(selectedTask.id, 'cancelled')}>Reject</button>
+                  <button className="btn-secondary" style={{ flex: 1, color: '#B3261E' }} onClick={() => handleStatusUpdate(selectedTask.id, 'cancelled')}>Reject</button>
                 </>
               )}
               {selectedTask.status === 'accepted' && (

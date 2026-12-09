@@ -1,292 +1,215 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminAPI } from '../../services/api.js';
-import StatCard from '../../components/StatCard.jsx';
 import Badge from '../../components/Badge.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
-import {
-  FiUsers, FiDollarSign, FiFileText, FiCheckCircle,
-  FiActivity, FiAlertTriangle, FiRefreshCw, FiArrowRight,
-  FiBriefcase, FiMessageSquare, FiClock, FiCreditCard
-} from 'react-icons/fi';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, LineChart,
-  Line, Legend, AreaChart, Area
-} from 'recharts';
-import './AdminDashboard.css';
+import { FiRefreshCw, FiArrowRight } from 'react-icons/fi';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import toast from 'react-hot-toast';
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const PIE_COLORS = ['#10b981', '#f59e0b', '#ef4444'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const money = (n) => `PKR ${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const TIP = { contentStyle: { border: '1px solid #D9DFDB', borderRadius: 8, boxShadow: 'none', fontSize: 13 }, cursor: { fill: '#F1F4F1' } };
+const AXIS = { axisLine: false, tickLine: false, tick: { fill: '#52616C', fontSize: 12 } };
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div style={{ background:'#fff', border:'1px solid #e2e8f0', borderRadius:8, padding:'10px 14px', boxShadow:'0 4px 12px rgba(0,0,0,.1)' }}>
-        <p style={{ fontWeight:700, marginBottom:4, fontSize:'.82rem', color:'#374151' }}>{label}</p>
-        {payload.map((p, i) => (
-          <p key={i} style={{ fontSize:'.82rem', color: p.color }}>
-            {p.name}: <strong>{p.name.includes('PKR') || p.name === 'Revenue' ? `PKR ${Number(p.value).toLocaleString()}` : p.value}</strong>
-          </p>
-        ))}
-      </div>
-    );
-  }
-  return null;
-};
+function monthLabel(r) { return r._id?.month ? MONTHS[r._id.month - 1] : '—'; }
 
 export default function AdminDashboard() {
-  const { user } = useAuth();
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [transactions, setTransactions] = useState([]);
-  const [pendingEmployees, setPendingEmployees] = useState([]);
+  const [pending, setPending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastUpdated, setLastUpdated] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
-    else setLoading(true);
+  const load = useCallback(async (quiet = false) => {
+    quiet ? setRefreshing(true) : setLoading(true);
     try {
       const [s, t, p] = await Promise.all([
-        adminAPI.getDashboard(),
-        adminAPI.getRecentTransactions(),
-        adminAPI.getPendingEmployees(),
+        adminAPI.getDashboard(), adminAPI.getRecentTransactions(), adminAPI.getPendingEmployees(),
       ]);
       setStats(s.data.data);
-      setTransactions(t.data.data);
-      setPendingEmployees(p.data.data);
-      setLastUpdated(new Date());
-    } catch (err) {
-      console.error(err);
+      setTransactions(t.data.data || []);
+      setPending(p.data.data || []);
+      setUpdatedAt(new Date());
+    } catch {
+      toast.error('Could not load the dashboard');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  const handleApprove = async (id, action) => {
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const id = setInterval(() => load(true), 60000); return () => clearInterval(id); }, [load]);
+
+  const decide = async (id, action) => {
     try {
       await adminAPI.approveEmployee(id, action);
-      toast.success(`Employee application ${action === 'approve' ? 'approved' : 'rejected'}`);
+      toast.success(`Application ${action === 'approve' ? 'approved' : 'rejected'}`);
       load(true);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Action failed');
     }
   };
 
-  useEffect(() => { load(); }, [load]);
+  if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
-  // Auto-refresh every 60 seconds
-  useEffect(() => {
-    const interval = setInterval(() => load(true), 60000);
-    return () => clearInterval(interval);
-  }, [load]);
+  const s = stats || {};
+  const unpaid = (s.pendingBills || 0) + (s.overdueBills || 0);
+  const totalBills = unpaid + (s.paidBills || 0);
+  const revenue = (s.monthlyRevenue || []).map((r) => ({ name: monthLabel(r), value: Math.round(r.revenue || 0) }));
+  const units = (s.consumptionTrend || []).map((r) => ({ name: monthLabel(r), value: Math.round(r.totalUnits || 0) }));
 
-  if (loading) {
-    return (
-      <div className="page-loading">
-        <div className="spinner" />
-        <p style={{ color:'var(--text-muted)', fontSize:'.875rem' }}>Loading dashboard...</p>
-      </div>
-    );
-  }
+  const attention = [
+    { n: pending.length, one: 'employee application waiting for approval', many: 'employee applications waiting for approval', to: '/admin/employees' },
+    { n: s.unbilledReadings, one: 'meter reading waiting to be billed', many: 'meter readings waiting to be billed', to: '/admin/bills' },
+    { n: s.overdueBills, one: 'overdue bill', many: 'overdue bills', to: '/admin/bills' },
+    { n: s.readingsDue, one: 'consumer still has no reading this month', many: 'consumers still have no reading this month', to: '/admin/meter-readings' },
+    { n: s.pendingComplaints, one: 'open complaint', many: 'open complaints', to: '/admin/complaints' },
+    { n: s.activeOutages, one: 'active outage', many: 'active outages', to: '/admin/load-shedding' },
+  ].filter((a) => a.n > 0);
 
-  const revenueData = stats?.monthlyRevenue?.map((r) => ({
-    name: (r._id && r._id.month) ? MONTHS[r._id.month - 1] : 'Unknown',
-    Revenue: Math.round(r.revenue || 0),
-  })) || [];
-
-  const consumptionData = stats?.consumptionTrend?.map((r) => ({
-    name: (r._id && r._id.month) ? MONTHS[r._id.month - 1] : 'Unknown',
-    Units: r.totalUnits || 0,
-  })) || [];
-
-  const pieData = [
-    { name: 'Paid',    value: stats?.paidBills    || 0 },
-    { name: 'Pending', value: stats?.pendingBills  || 0 },
-    { name: 'Overdue', value: stats?.overdueBills  || 0 },
-  ].filter((d) => d.value > 0);
-
-  const totalBills = (stats?.paidBills || 0) + (stats?.pendingBills || 0) + (stats?.overdueBills || 0);
+  const seg = [
+    { label: 'Paid', n: s.paidBills || 0, color: 'var(--success)' },
+    { label: 'Pending', n: s.pendingBills || 0, color: 'var(--accent)' },
+    { label: 'Overdue', n: s.overdueBills || 0, color: 'var(--danger)' },
+  ];
 
   return (
     <div className="dashboard">
-      {/* Header */}
-      <div className="dash-header">
+      <header className="page-header">
         <div>
-          <h1>Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {user?.name?.split(' ')[0] || 'Admin'} 👋</h1>
-          <p>Here's what's happening with your electricity system today.</p>
+          <h1>Dashboard</h1>
+          <p>{updatedAt ? `Updated ${updatedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
         </div>
-        <button className={`refresh-btn ${refreshing ? 'spinning' : ''}`} onClick={() => load(true)} disabled={refreshing}>
-          <FiRefreshCw />
-          {lastUpdated && <span>Updated {lastUpdated.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</span>}
+        <button className="btn btn-secondary" onClick={() => load(true)} disabled={refreshing}>
+          <FiRefreshCw className={refreshing ? 'spin' : ''} /> Refresh
         </button>
-      </div>
+      </header>
 
-      {/* Stats Grid */}
       <div className="stats-grid">
-        <StatCard title="Active Consumers"   value={stats?.totalConsumers}  icon={<FiUsers />}        color="blue"   sub="Registered accounts" />
-        <StatCard title="Total Employees"    value={stats?.totalEmployees}  icon={<FiBriefcase />}    color="purple" sub="Active staff" />
-        <StatCard title="Total Revenue"      value={`PKR ${Math.round(stats?.totalRevenue || 0).toLocaleString()}`} icon={<FiDollarSign />} color="green" sub="All time payments" />
-        <StatCard title="Pending Complaints" value={stats?.pendingComplaints} icon={<FiMessageSquare />} color="red" sub="Awaiting resolution" />
-        <StatCard title="Active Outages"     value={stats?.activeOutages}   icon={<FiClock />}        color="yellow" sub="Load shedding/Maintenance" />
-        <StatCard title="Pending Bills"      value={stats?.pendingBills}    icon={<FiFileText />}     color="yellow" sub="Awaiting payment" />
-        <StatCard title="Paid Bills"         value={stats?.paidBills}       icon={<FiCheckCircle />}  color="green"  sub="Successfully paid" />
-        <StatCard title="Overdue Bills"      value={stats?.overdueBills}    icon={<FiAlertTriangle />} color="red"   sub="Past due date" />
+        <div className="stat-card"><div className="stat-body"><div className="stat-title">Consumers</div><div className="stat-value">{s.totalConsumers ?? 0}</div></div></div>
+        <div className="stat-card"><div className="stat-body"><div className="stat-title">Revenue collected</div><div className="stat-value">{money(s.totalRevenue)}</div></div></div>
+        <div className="stat-card"><div className="stat-body"><div className="stat-title">Unpaid bills</div><div className="stat-value">{unpaid}</div><div className="stat-sub">of {totalBills} total</div></div></div>
+        <div className="stat-card"><div className="stat-body"><div className="stat-title">Employees</div><div className="stat-value">{s.totalEmployees ?? 0}</div></div></div>
       </div>
 
-      {/* Charts Row */}
-      <div className="charts-grid">
-        {/* Pending Approvals */}
-        {pendingEmployees.length > 0 && (
-          <div className="chart-card chart-card--wide" style={{ maxHeight: '400px', overflowY: 'auto' }}>
-            <div className="chart-header">
-              <h3>Pending Employee Approvals</h3>
-              <span className="chart-badge yellow">{pendingEmployees.length} pending</span>
-            </div>
-            <div className="pending-list">
-              {pendingEmployees.map((emp) => (
-                <div key={emp._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem', borderBottom: '1px solid #f1f5f9' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: '#64748b' }}>
-                      {emp.name ? emp.name[0].toUpperCase() : '?'}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{emp.name || 'Unknown'}</div>
-                      <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{emp.email} &bull; {emp.createdAt ? new Date(emp.createdAt).toLocaleDateString() : 'N/A'}</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button 
-                      onClick={() => handleApprove(emp._id, 'approve')}
-                      style={{ padding: '0.4rem 0.8rem', borderRadius: '6px', background: '#10b981', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
-                    >
-                      Approve
-                    </button>
-                    <button 
-                      onClick={() => handleApprove(emp._id, 'reject')}
-                      style={{ padding: '0.4rem 0.8rem', borderRadius: '6px', background: '#ef4444', color: '#fff', border: 'none', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {/* Revenue Bar Chart */}
-        <div className="chart-card">
-          <div className="chart-header">
-            <h3>Monthly Revenue</h3>
-            <span className="chart-badge blue">PKR</span>
-          </div>
-          {revenueData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={revenueData} barSize={28}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill:'#94a3b8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill:'#94a3b8' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${(v/1000).toFixed(0)}k`} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="Revenue" fill="url(#blueGrad)" radius={[6,6,0,0]} />
-                <defs>
-                  <linearGradient id="blueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#3b82f6" />
-                    <stop offset="100%" stopColor="#1e40af" />
-                  </linearGradient>
-                </defs>
-              </BarChart>
-            </ResponsiveContainer>
-          ) : <div className="chart-empty">No revenue data yet</div>}
-        </div>
-
-        {/* Pie Chart */}
-        <div className="chart-card">
-          <div className="chart-header">
-            <h3>Bill Status</h3>
-            <span className="chart-badge green">{totalBills} total</span>
-          </div>
-          {pieData.length > 0 ? (
-            <>
-              <ResponsiveContainer width="100%" height={180}>
-                <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" paddingAngle={3}>
-                    {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
-                  </Pie>
-                  <Tooltip formatter={(v, n) => [v, n]} />
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="pie-legend">
-                {pieData.map((d, i) => (
-                  <div key={i} className="pie-legend-item">
-                    <span className="pie-dot" style={{ background: PIE_COLORS[i] }} />
-                    <span>{d.name}</span>
-                    <strong>{d.value}</strong>
-                    <span className="pie-pct">({totalBills ? Math.round(d.value/totalBills*100) : 0}%)</span>
-                  </div>
-                ))}
+      <div className="analytics-grid">
+        <section className="card section-card">
+          <div className="section-header"><h3>Needs attention</h3></div>
+          {attention.length === 0 ? <p className="empty-msg">Nothing needs attention right now.</p> : attention.map((a) => (
+            <button key={a.to} className="attn-row" onClick={() => navigate(a.to)}>
+              <span><strong>{a.n}</strong> {a.n === 1 ? a.one : a.many}</span><FiArrowRight />
+            </button>
+          ))}
+          {pending.map((e) => (
+            <div className="attn-person" key={e._id}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600 }}>{e.name}</div>
+                <div style={{ color: 'var(--muted)', fontSize: '.85rem' }}>{e.email} · applied {day(e.createdAt)}</div>
               </div>
-            </>
-          ) : <div className="chart-empty">No bill data yet</div>}
-        </div>
-
-        {/* Consumption Area Chart */}
-        <div className="chart-card chart-card--wide">
-          <div className="chart-header">
-            <h3>Electricity Consumption Trend</h3>
-            <span className="chart-badge yellow">kWh</span>
-          </div>
-          {consumptionData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <AreaChart data={consumptionData}>
-                <defs>
-                  <linearGradient id="yellowGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 11, fill:'#94a3b8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill:'#94a3b8' }} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Area type="monotone" dataKey="Units" stroke="#f59e0b" strokeWidth={2.5} fill="url(#yellowGrad)" dot={{ r: 4, fill:'#f59e0b', strokeWidth:2, stroke:'#fff' }} />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : <div className="chart-empty">No consumption data yet</div>}
-        </div>
-      </div>
-
-      {/* Recent Transactions */}
-      <div className="section-card">
-        <div className="section-header">
-          <h3>Recent Transactions</h3>
-          <button className="view-all-btn" onClick={() => navigate('/admin/payments')}>
-            View All <FiArrowRight />
-          </button>
-        </div>
-        <div className="transactions-list">
-          {transactions.length === 0 ? (
-            <div className="empty-msg">
-              <FiCreditCard style={{ fontSize:'2rem', marginBottom:'.5rem', opacity:.3 }} />
-              <p>No transactions yet</p>
-            </div>
-          ) : transactions.map((t) => (
-            <div key={t._id} className="transaction-item">
-              <div className="txn-avatar">{t.consumer?.fullName?.[0]?.toUpperCase()}</div>
-              <div className="txn-info">
-                <div className="txn-name">{t.consumer?.fullName}</div>
-                <div className="txn-meta">
-                  {t.consumer?.meterNumber} &bull; {t.paymentMethod?.replace(/_/g, ' ')} &bull; {new Date(t.paymentDate).toLocaleDateString()}
-                </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn btn-primary btn-sm" onClick={() => decide(e._id, 'approve')}>Approve</button>
+                <button className="btn btn-secondary btn-sm" onClick={() => decide(e._id, 'reject')}>Reject</button>
               </div>
-              <div className="txn-amount">PKR {t.amount?.toLocaleString()}</div>
-              <Badge value={t.status} />
             </div>
           ))}
-        </div>
+        </section>
+
+        <section className="card section-card">
+          <div className="section-header"><h3>Bill status</h3><span className="chart-badge">{totalBills} bills</span></div>
+          {totalBills === 0 ? <p className="empty-msg">No bills generated yet.</p> : (
+            <>
+              <div className="stack-bar" role="img" aria-label={seg.map((x) => `${x.label} ${x.n}`).join(', ')}>
+                {seg.filter((x) => x.n > 0).map((x) => <span key={x.label} style={{ flex: x.n, background: x.color }} />)}
+              </div>
+              <ul className="stack-legend">
+                {seg.map((x) => (
+                  <li key={x.label}>
+                    <i style={{ background: x.color }} /> {x.label}
+                    <b>{x.n}</b><span>{Math.round((x.n / totalBills) * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       </div>
+
+
+      {s.thisMonth && (
+        <div className="analytics-grid">
+          <section className="card section-card">
+            <div className="section-header"><h3>Collection for {MONTHS[s.thisMonth.month - 1]} {s.thisMonth.year}</h3></div>
+            <div className="cd-amount" style={{ fontSize: '2rem' }}>{s.thisMonth.billed ? Math.round((s.thisMonth.collected / s.thisMonth.billed) * 100) : 0}%</div>
+            <div className="progress"><span style={{ width: `${s.thisMonth.billed ? Math.round((s.thisMonth.collected / s.thisMonth.billed) * 100) : 0}%` }} /></div>
+            <p className="cd-sub">{money(s.thisMonth.collected)} collected of {money(s.thisMonth.billed)} billed · {s.thisMonth.paidBills} of {s.thisMonth.bills} bills paid</p>
+          </section>
+          <section className="card section-card">
+            <div className="section-header"><h3>Highest usage that month</h3></div>
+            {(s.topConsumers || []).length === 0 ? <p className="empty-msg">No bills yet.</p> : s.topConsumers.map((t) => (
+              <div className="transaction-item row-between" key={t._id}>
+                <span><strong>{t.consumer?.fullName}</strong> <span className="muted small">{t.consumer?.meterNumber}</span></span>
+                <span className="num">{t.unitsConsumed} kWh</span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
+
+      <div className="analytics-grid">
+        <section className="card chart-card">
+          <div className="chart-header"><h3>Revenue by month</h3><span className="chart-badge">PKR</span></div>
+          {revenue.length === 0 ? <p className="empty-msg">No payments yet.</p> : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={revenue} margin={{ left: -8 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3E8E4" />
+                <XAxis dataKey="name" {...AXIS} /><YAxis {...AXIS} />
+                <Tooltip {...TIP} formatter={(v) => [money(v), 'Revenue']} />
+                <Bar dataKey="value" fill="#0F6B73" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+        <section className="card chart-card">
+          <div className="chart-header"><h3>Units consumed by month</h3><span className="chart-badge">kWh</span></div>
+          {units.length === 0 ? <p className="empty-msg">No readings yet.</p> : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={units} margin={{ left: -8 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3E8E4" />
+                <XAxis dataKey="name" {...AXIS} /><YAxis {...AXIS} />
+                <Tooltip {...TIP} formatter={(v) => [`${v} kWh`, 'Units']} />
+                <Bar dataKey="value" fill="#E0A100" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+      </div>
+
+      <section className="card table-card">
+        <div className="section-header" style={{ padding: '18px 22px 0' }}>
+          <h3>Recent payments</h3>
+          <button className="view-all-btn" onClick={() => navigate('/admin/payments')}>View all <FiArrowRight /></button>
+        </div>
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead><tr><th>Consumer</th><th>Method</th><th>Date</th><th style={{ textAlign: 'right' }}>Amount</th><th>Status</th></tr></thead>
+            <tbody>
+              {transactions.length === 0 ? <tr><td colSpan={5} className="empty-cell">No payments yet.</td></tr> : transactions.slice(0, 6).map((t) => (
+                <tr key={t._id}>
+                  <td>{t.consumer?.fullName || t.consumer?.user?.name || '—'}</td>
+                  <td style={{ textTransform: 'capitalize' }}>{String(t.paymentMethod || '').replace('_', ' ')}</td>
+                  <td>{day(t.paymentDate || t.createdAt)}</td>
+                  <td style={{ textAlign: 'right', fontWeight: 600 }}>{money(t.amount)}</td>
+                  <td><Badge value={t.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }

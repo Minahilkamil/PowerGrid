@@ -111,3 +111,31 @@ export const getUnreadCount = async (req, res, next) => {
     next(error);
   }
 };
+
+// @desc    Send an in-app notification to many consumers (optionally one area)
+// @route   POST /api/notifications/broadcast
+// @access  Private/Admin
+export const broadcastNotification = async (req, res, next) => {
+  try {
+    const title = String(req.body.title || '').trim();
+    const message = String(req.body.message || '').trim();
+    const type = req.body.type || 'account_alert';
+    if (!title || title.length > 100) return res.status(400).json({ success: false, message: 'Enter a title (up to 100 characters).' });
+    if (!message || message.length > 500) return res.status(400).json({ success: false, message: 'Enter a message (up to 500 characters).' });
+    if (!['account_alert', 'emergency', 'outage_alert', 'payment_reminder'].includes(type)) {
+      return res.status(400).json({ success: false, message: 'Invalid notification type.' });
+    }
+
+    const filter = { status: 'active' };
+    const area = String(req.body.area || '').trim();
+    if (area) filter.area = new RegExp(area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+
+    const consumers = await Consumer.find(filter).select('_id');
+    if (consumers.length) {
+      await Notification.insertMany(consumers.map((c) => ({ consumer: c._id, title, message, type })));
+    }
+    res.status(201).json({ success: true, count: consumers.length, message: `Sent to ${consumers.length} consumer(s)` });
+  } catch (error) {
+    next(error);
+  }
+};

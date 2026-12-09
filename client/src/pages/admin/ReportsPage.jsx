@@ -23,17 +23,17 @@ export default function ReportsPage() {
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))' }}>
         {reports.map((r, i) => (
           <div key={i} className="section-card" style={{ display: 'flex', gap: '1.5rem', alignItems: 'flex-start' }}>
-            <div style={{ padding: '1rem', background: '#f1f5f9', borderRadius: '12px', color: '#3b82f6', fontSize: '1.5rem' }}>
+            <div style={{ padding: '1rem', background: '#EEF2EF', borderRadius: '12px', color: '#0B5563', fontSize: '1.5rem' }}>
               {r.icon}
             </div>
             <div style={{ flex: 1 }}>
               <h3 style={{ marginBottom: '0.5rem' }}>{r.title}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{r.desc}</p>
+              <p style={{ color: '#52616C', fontSize: '0.9rem', marginBottom: '1.5rem' }}>{r.desc}</p>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button className="add-btn" style={{ padding: '0.5rem 1rem', fontSize: '0.8rem' }} onClick={() => toast.success('Report generated! Download starting...')}>
                   <FiDownload /> Export PDF
                 </button>
-                <button className="add-btn" style={{ padding: '0.5rem 1rem', fontSize: '0.8rem', background: '#10b981' }} onClick={() => toast.success('Excel file exported!')}>
+                <button className="add-btn" style={{ padding: '0.5rem 1rem', fontSize: '0.8rem', background: '#2F7D57' }} onClick={() => toast.success('Excel file exported!')}>
                   <FiDownload /> Export Excel
                 </button>
               </div>

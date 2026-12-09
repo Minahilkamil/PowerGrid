@@ -36,9 +36,12 @@ const errorHandler = (err, req, res, next) => {
     return res.status(401).json({ success: false, message: 'Token expired' });
   }
 
-  res.status(err.statusCode || 500).json({
+  const status = err.statusCode || 500;
+  const hideDetails = process.env.NODE_ENV === 'production' && status === 500;
+  if (status === 500) console.error(err);
+  res.status(status).json({
     success: false,
-    message: error.message || 'Server Error',
+    message: hideDetails ? 'Server Error' : error.message || 'Server Error',
   });
 };
 

@@ -1,76 +1,65 @@
 # PowerGrid ⚡
 
-PowerGrid is a comprehensive Electricity Management & Billing System built on the MERN stack (MongoDB, Express, React, Node.js). It provides a robust platform for managing consumers, tracking meter readings, generating bills, processing payments, and handling service complaints.
+A full-stack **Electricity Management & Billing System** built with the MERN stack. It models how a utility company works: consumers view and pay bills, field employees record meter readings, and administrators manage tariffs, billing and reports.
 
-## 🚀 Key Features
+🔗 **Live demo:** _add your Vercel link here_  ·  **API health:** _add your Render link here_`/api/health`
 
-### 👤 For Consumers
-- **Dashboard:** Overview of usage analytics, recent bills, and payment status.
-- **Bill Management:** View history, download invoices, and pay online.
-- **Meter Tracking:** Real-time meter status and reading history.
-- **Support:** Register complaints and track service requests.
-- **Notifications:** Alerts for bills, outages, and maintenance.
+> Payments are simulated (no real money or card data is processed). The first request after a period of inactivity may take ~30–50 seconds while the free-tier backend wakes up.
 
-### 👮 For Admins
-- **User Management:** Control over consumers and employees.
-- **Billing Engine:** Automated bill generation based on configurable tariffs.
-- **Analytics:** System-wide reports on consumption and revenue.
-- **Infrastructure:** Manage outages, load shedding schedules, and theft detection.
+## First admin account
 
-### 👷 For Employees
-- **Field Service:** Manage tasks and attendance.
-- **Meter Reading:** Tools for recording consumption in the field.
-- **Maintenance:** Track inventory and equipment repairs.
+The register page can only create consumer and (admin-approved) employee accounts. Create the first administrator from the terminal:
 
-## 🛠️ Tech Stack
-
-- **Frontend:** React.js, Vite, Axios, CSS3
-- **Backend:** Node.js, Express.js
-- **Database:** MongoDB (via Mongoose)
-- **Authentication:** JWT (JSON Web Tokens)
-- **File Storage:** Multer (local/cloud)
-
-## 📁 Project Structure
-
-```text
-powergrid/
-├── backend/          # Express API & MongoDB Models
-├── client/           # React Frontend (Vite)
-├── .gitignore        # Git exclusion rules
-├── package.json      # Root scripts for project management
-└── README.md         # Documentation
-```
-
-## ⚙️ Setup & Installation
-
-### 1. Prerequisites
-- Node.js (v16+)
-- MongoDB (Local or Atlas)
-
-### 2. Environment Configuration
-Create a `.env` file in the `backend/` directory:
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-NODE_ENV=development
-```
-
-### 3. Installation
-From the root directory, install all dependencies:
 ```bash
+npm run create-admin
+```
+
+Consumers register themselves; employees register and are approved by the admin; everything else is created through the app.
+
+## Features
+
+**Consumers** – dashboard with usage analytics, bill history and PDF download, simulated online payments with receipts, meter reading history, complaints and support tickets, outage / load-shedding schedule, new-connection requests, notifications.
+
+**Employees** – tasks and attendance, field meter-reading entry, complaint handling, maintenance and inventory tracking (accounts require admin approval).
+
+**Admins** – consumer and employee management (approval workflow), configurable slab-rate tariffs, automated bill generation (units × slab rates + taxes/fees, late fees for overdue bills), payments, complaints, load-shedding schedules, theft-detection view, reports and analytics.
+
+## Tech stack
+
+- **Frontend:** React 18, Vite, React Router, Axios, Recharts, jsPDF
+- **Backend:** Node.js, Express, MongoDB (Mongoose)
+- **Auth & security:** JWT, bcrypt password hashing, role-based access control (admin / employee / consumer), per-record ownership checks on bills and payments, Helmet, CORS allow-list, rate limiting on auth routes, input validation (express-validator)
+- **Storage:** Cloudinary (profile images)
+
+## Run locally
+
+Requirements: Node.js 18+, a MongoDB Atlas (or local MongoDB) connection string.
+
+```bash
+git clone https://github.com/Minahilkamil/PowerGrid.git
+cd PowerGrid
+npm install
 npm run install:all
+
+cp backend/.env.example backend/.env     # then fill in MONGO_URI and JWT_SECRET
+npm run create-admin                     # creates the first admin (add -- --wipe to empty the database first)
+npm run dev                              # frontend :5173, backend :5000
 ```
 
-### 4. Running the Project
-Start both the backend and client concurrently:
-```bash
-npm run dev
-```
+## Deployment
 
-The application will be available at:
-- Frontend: `http://localhost:5173`
-- Backend: `http://localhost:5000`
+- **Database:** MongoDB Atlas (free M0 cluster)
+- **Backend:** Render – root directory `backend`, build `npm install`, start `npm start`
+  Environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET` (32+ chars), `CLIENT_URL` (the frontend URL), optional Cloudinary keys
+- **Frontend:** Vercel – root directory `client`, framework Vite
+  Environment variable: `VITE_API_URL` (the backend URL)
 
-## 📄 License
-This project is private and for educational purposes.
+## Known limitations / roadmap
+
+- Payments are mocked; a real gateway (e.g. Stripe test mode) is the next step
+- Password-reset emails are not wired up yet (the reset token is only returned in development mode)
+- No automated tests yet
+
+## Author
+
+Minahil Kamil – BS Software Engineering, FAST-NUCES Lahore

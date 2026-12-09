@@ -122,13 +122,6 @@ export const getConsumer = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Consumer not found' });
     }
 
-    // Sync User isActive status if status is changed
-    if (updates.status) {
-      await User.findByIdAndUpdate(consumer.user, { 
-        isActive: updates.status === 'active' 
-      });
-    }
-
     res.status(200).json({ success: true, data: consumer });
   } catch (error) {
     next(error);

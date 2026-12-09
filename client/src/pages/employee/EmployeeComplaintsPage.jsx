@@ -1,163 +1,106 @@
-import React, { useState } from 'react';
-import { 
-  FiMessageSquare, FiSearch, FiFilter, FiClock, 
-  FiMapPin, FiPhone, FiCheckCircle, FiMoreVertical,
-  FiUser
-} from 'react-icons/fi';
-import toast from 'react-hot-toast';
-import Table from '../../components/Table.jsx';
+import React, { useEffect, useState, useCallback } from 'react';
+import { complaintAPI } from '../../services/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import Badge from '../../components/Badge.jsx';
 import Modal from '../../components/Modal.jsx';
+import { day, label } from '../../utils/format.js';
+import toast from 'react-hot-toast';
+
+const TABS = [
+  { id: 'mine', text: 'Assigned to me' },
+  { id: 'open', text: 'Waiting for someone' },
+  { id: 'done', text: 'Resolved' },
+];
+const PRIORITY_TONE = { low: 'low', medium: 'medium', high: 'high', urgent: 'high' };
 
 export default function EmployeeComplaintsPage() {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [selectedComplaint, setSelectedComplaint] = useState(null);
-  const [search, setSearch] = useState('');
+  const { user } = useAuth();
+  const [items, setItems] = useState([]);
+  const [tab, setTab] = useState('mine');
+  const [loading, setLoading] = useState(true);
+  const [resolving, setResolving] = useState(null);
+  const [notes, setNotes] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const [complaints, setComplaints] = useState([
-    { 
-      id: 'CMP-8901', category: 'Voltage Issue', priority: 'high', status: 'assigned',
-      consumer: 'Mohammad Ahmed', area: 'Gulshan Block 13', time: '10:30 AM', 
-      phone: '+92 321 4567890', desc: 'Low voltage since morning, fridge not starting.'
-    },
-    { 
-      id: 'CMP-8905', category: 'Meter Fault', priority: 'medium', status: 'in-progress',
-      consumer: 'Saira Bano', area: 'North Nazimabad', time: '09:15 AM',
-      phone: '+92 333 1234567', desc: 'Meter screen is blank and not showing reading.'
-    },
-    { 
-      id: 'CMP-8912', category: 'Wire Sparking', priority: 'emergency', status: 'assigned',
-      consumer: 'Ali Khan', area: 'DHA Phase 6', time: '11:45 AM',
-      phone: '+92 300 9876543', desc: 'Sparking in main service line outside house.'
-    },
-  ]);
+  const load = useCallback(async () => {
+    try {
+      const res = await complaintAPI.getAll({ limit: 100 });
+      setItems(res.data.data || []);
+    } catch { toast.error('Could not load complaints'); }
+    finally { setLoading(false); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
-  const handleResolve = (id) => {
-    setComplaints(prev => prev.map(c => c.id === id ? { ...c, status: 'resolved' } : c));
-    toast.success(`Complaint ${id} marked as resolved!`);
-    setModalOpen(false);
+  const isMine = (c) => c.assignedTo?._id === user?.id;
+  const lists = {
+    mine: items.filter((c) => isMine(c) && ['assigned', 'in_progress'].includes(c.status)),
+    open: items.filter((c) => !c.assignedTo && c.status === 'pending'),
+    done: items.filter((c) => isMine(c) && ['resolved', 'closed'].includes(c.status)),
   };
 
-  const filteredComplaints = complaints.filter(c => 
-    c.consumer.toLowerCase().includes(search.toLowerCase()) ||
-    c.id.toLowerCase().includes(search.toLowerCase()) ||
-    c.area.toLowerCase().includes(search.toLowerCase()) ||
-    c.category.toLowerCase().includes(search.toLowerCase())
-  );
+  const act = async (c, body, success) => {
+    setBusy(true);
+    try { await complaintAPI.update(c._id, body); toast.success(success); await load(); return true; }
+    catch (err) { toast.error(err.response?.data?.message || 'That did not work'); return false; }
+    finally { setBusy(false); }
+  };
 
-  const columns = [
-    {
-      key: 'category', label: 'Category',
-      render: (r) => (
-        <div>
-          <div style={{ fontWeight: 600 }}>{r.category}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{r.id}</div>
-        </div>
-      )
-    },
-    {
-      key: 'consumer', label: 'Consumer Details',
-      render: (r) => (
-        <div>
-          <div style={{ fontWeight: 500 }}>{r.consumer}</div>
-          <div style={{ fontSize: '0.75rem', color: '#64748b' }}><FiMapPin size={10} /> {r.area}</div>
-        </div>
-      )
-    },
-    {
-      key: 'priority', label: 'Priority',
-      render: (r) => <Badge value={r.priority} color={r.priority === 'emergency' ? 'red' : r.priority === 'high' ? 'orange' : 'blue'} />
-    },
-    {
-      key: 'time', label: 'Reported At',
-      render: (r) => <div style={{ fontSize: '0.85rem', color: '#64748b' }}><FiClock size={12} /> {r.time}</div>
-    },
-    {
-      key: 'status', label: 'Status',
-      render: (r) => <Badge value={r.status} />
-    },
-    {
-      key: 'actions', label: '',
-      render: (r) => (
-        <button className="icon-btn" onClick={() => { setSelectedComplaint(r); setModalOpen(true); }}>
-          <FiMoreVertical />
-        </button>
-      )
-    }
-  ];
+  const resolve = async (e) => {
+    e.preventDefault();
+    if (!notes.trim()) return toast.error('Write what you did to fix it');
+    if (await act(resolving, { status: 'resolved', resolutionNotes: notes.trim() }, 'Marked as resolved')) { setResolving(null); setNotes(''); }
+  };
+
+  if (loading) return <div className="page-loading"><div className="spinner" /></div>;
+  const list = lists[tab];
 
   return (
     <div className="page-container">
-      <div style={{ marginBottom: '2rem' }}>
-        <h1>Assigned Complaints</h1>
-        <p>Respond to and resolve consumer electricity issues</p>
-      </div>
+      <header className="page-header"><div><h1>Complaints</h1><p>Take a complaint, work on it, and close it with a note. The consumer is told at each step.</p></div></header>
 
-      <div className="filter-bar" style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-        <div className="search-wrap" style={{ flex: 1, maxWidth: '400px', marginBottom: 0 }}>
-          <FiSearch className="search-icon" />
-          <input 
-            type="text" 
-            placeholder="Search by Complaint ID, Category or Area..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
+      <div className="filter-bar">
+        <div className="filter-tabs">
+          {TABS.map((t) => (
+            <button key={t.id} className={`filter-tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>{t.text} ({lists[t.id].length})</button>
+          ))}
         </div>
       </div>
 
-      <div className="table-card">
-        <Table columns={columns} data={filteredComplaints} loading={false} />
-      </div>
-
-      <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Complaint Details">
-        {selectedComplaint && (
-          <div style={{ padding: '0.5rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-              <div>
-                <h2 style={{ margin: 0 }}>{selectedComplaint.category}</h2>
-                <span style={{ color: '#64748b' }}>{selectedComplaint.id}</span>
-              </div>
-              <Badge value={selectedComplaint.status} />
+      {list.length === 0 ? (
+        <div className="card section-card"><p className="empty-msg">{tab === 'mine' ? 'Nothing is assigned to you. Pick one up from "Waiting for someone".' : tab === 'open' ? 'No complaints are waiting.' : 'You have not resolved any complaints yet.'}</p></div>
+      ) : list.map((c) => (
+        <article className="card section-card work-card" key={c._id}>
+          <div className="row-between">
+            <div style={{ minWidth: 0 }}>
+              <div className="muted small">{c.complaintId} · {label(c.category)} · {day(c.createdAt)}</div>
+              <h3 style={{ margin: '2px 0 6px' }}>{c.title}</h3>
             </div>
-
-            <div className="info-card" style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', marginBottom: '1.5rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#3b82f6', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600 }}>
-                  {selectedComplaint.consumer[0]}
-                </div>
-                <div>
-                  <div style={{ fontWeight: 600 }}>{selectedComplaint.consumer}</div>
-                  <div style={{ fontSize: '0.85rem', color: '#64748b' }}><FiPhone size={12} /> {selectedComplaint.phone}</div>
-                </div>
-                <button 
-                  className="btn-primary" 
-                  style={{ marginLeft: 'auto', padding: '8px 16px', fontSize: '0.85rem' }}
-                  onClick={() => window.location.href = `tel:${selectedComplaint.phone}`}
-                >
-                  <FiPhone /> Call Now
-                </button>
-              </div>
-              <div style={{ display: 'flex', gap: '0.5rem', fontSize: '0.9rem' }}>
-                <FiMapPin style={{ color: '#ef4444', marginTop: '3px' }} />
-                <span>{selectedComplaint.area}</span>
-              </div>
-            </div>
-
-            <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Issue Description</label>
-              <p style={{ background: '#f1f5f9', padding: '1rem', borderRadius: '8px', fontSize: '0.95rem' }}>
-                {selectedComplaint.desc}
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <button className="btn-primary" style={{ flex: 1 }} onClick={() => handleResolve(selectedComplaint.id)}>
-                <FiCheckCircle /> Mark Resolved
-              </button>
-              <button className="btn-secondary" style={{ flex: 1 }} onClick={() => setModalOpen(false)}>Close</button>
-            </div>
+            <div style={{ display: 'flex', gap: 6 }}><Badge value={c.priority} /><Badge value={label(c.status)} /></div>
           </div>
-        )}
+          <p style={{ color: 'var(--ink-2)', marginBottom: 10 }}>{c.description}</p>
+          <div className="muted small">
+            {c.consumer?.fullName} · {c.consumer?.meterNumber} · {c.consumer?.address}, {c.consumer?.area}
+            {c.consumer?.phone && <> · <a className="si-link" href={`tel:${c.consumer.phone}`}>{c.consumer.phone}</a></>}
+          </div>
+          {c.resolutionNotes && <div className="info-banner" style={{ marginTop: 10 }}>Resolution: {c.resolutionNotes}</div>}
+          <div className="cd-actions" style={{ marginTop: 14 }}>
+            {!c.assignedTo && c.status === 'pending' && <button className="btn btn-primary" disabled={busy} onClick={() => act(c, { assignedTo: user.id }, 'You took this complaint')}>Take this complaint</button>}
+            {isMine(c) && c.status === 'assigned' && <button className="btn btn-primary" disabled={busy} onClick={() => act(c, { status: 'in_progress' }, 'Marked as in progress')}>Start work</button>}
+            {isMine(c) && ['assigned', 'in_progress'].includes(c.status) && <button className="btn btn-secondary" disabled={busy} onClick={() => { setResolving(c); setNotes(''); }}>Mark resolved</button>}
+          </div>
+        </article>
+      ))}
+
+      <Modal open={!!resolving} onClose={() => setResolving(null)} title="Resolve complaint" width="460px">
+        <form onSubmit={resolve} noValidate>
+          <p className="muted" style={{ marginBottom: 12 }}>{resolving?.title}</p>
+          <div className="form-group"><label htmlFor="rs-notes">What did you do?</label>
+            <textarea id="rs-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g. Replaced the fuse and checked voltage at the meter." maxLength={500} /></div>
+          <div className="modal-actions">
+            <button type="button" className="btn btn-secondary" onClick={() => setResolving(null)}>Cancel</button>
+            <button className="btn btn-primary" disabled={busy}>Mark resolved</button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

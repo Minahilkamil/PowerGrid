@@ -1,6 +1,8 @@
 import axios from 'axios';
 
-const api = axios.create({ baseURL: '/api' });
+// Dev: Vite proxies /api to the local backend. Production: set VITE_API_URL to the deployed backend URL.
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const api = axios.create({ baseURL: `${API_ORIGIN}/api` });
 
 // Attach JWT token to every request
 api.interceptors.request.use((config) => {
@@ -76,6 +78,8 @@ export const meterAPI = {
   getByConsumer: (id, params) => api.get(`/meter-readings/consumer/${id}`, { params }),
   getHistory: (id) => api.get(`/meter-readings/history/${id}`),
   add: (data) => api.post('/meter-readings', data),
+  getDue: (params) => api.get('/meter-readings/due', { params }),
+  getUnbilled: () => api.get('/meter-readings/unbilled'),
   update: (id, data) => api.put(`/meter-readings/${id}`, data),
 };
 
@@ -85,6 +89,7 @@ export const billAPI = {
   getOne: (id) => api.get(`/bills/${id}`),
   getByConsumer: (id, params) => api.get(`/bills/consumer/${id}`, { params }),
   generate: (data) => api.post('/bills/generate', data),
+  generateAll: (data) => api.post('/bills/generate-all', data),
   markOverdue: () => api.put('/bills/mark-overdue'),
   download: (id) => api.get(`/bills/${id}/download`, { responseType: 'blob' }),
 };
@@ -102,12 +107,27 @@ export const notificationAPI = {
   getAll: (params) => api.get('/notifications', { params }),
   markRead: (id) => api.put(`/notifications/${id}/read`),
   markAllRead: () => api.put('/notifications/read-all'),
+  broadcast: (data) => api.post('/notifications/broadcast', data),
 };
 
-// ── Outages & Load Shedding ───────────────────────────────────────────────────
+// ── Load shedding / planned power cuts ────────────────────────────────────────
 export const outageAPI = {
-  getSchedule: (area) => api.get('/load-shedding/schedule', { params: { area } }),
-  getLive: () => api.get('/load-shedding/live'),
+  list: (params) => api.get('/load-shedding', { params }),
+  create: (data) => api.post('/load-shedding', data),
+  update: (id, data) => api.put(`/load-shedding/${id}`, data),
+  remove: (id) => api.delete(`/load-shedding/${id}`),
+};
+
+// ── Tariffs ───────────────────────────────────────────────────────────────────
+export const tariffAPI = {
+  getAll: () => api.get('/tariffs'),
+  getMine: () => api.get('/tariffs/me'),
+  save: (type, data) => api.put(`/tariffs/${type}`, data),
+};
+
+// ── Employee ──────────────────────────────────────────────────────────────────
+export const employeeAPI = {
+  summary: () => api.get('/employee/summary'),
 };
 
 // ── Connection Services ───────────────────────────────────────────────────────

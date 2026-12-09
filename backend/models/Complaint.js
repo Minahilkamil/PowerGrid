@@ -20,6 +20,7 @@ const complaintSchema = new mongoose.Schema(
     images: [{ type: String }],
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     expectedResolutionTime: { type: Date },
+    resolvedAt: { type: Date },
     resolutionNotes: { type: String, trim: true },
     comments: [{
       author: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

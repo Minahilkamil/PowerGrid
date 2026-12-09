@@ -1,40 +1,27 @@
 import React from 'react';
 
-const colors = {
-  paid: { bg: '#d1fae5', color: '#065f46' },
-  pending: { bg: '#fef3c7', color: '#92400e' },
-  overdue: { bg: '#fee2e2', color: '#991b1b' },
-  active: { bg: '#d1fae5', color: '#065f46' },
-  inactive: { bg: '#f1f5f9', color: '#64748b' },
-  suspended: { bg: '#fee2e2', color: '#991b1b' },
-  success: { bg: '#d1fae5', color: '#065f46' },
-  failed: { bg: '#fee2e2', color: '#991b1b' },
-  residential: { bg: '#dbeafe', color: '#1e40af' },
-  commercial: { bg: '#ede9fe', color: '#5b21b6' },
-  industrial: { bg: '#fef3c7', color: '#92400e' },
-  admin: { bg: '#fee2e2', color: '#991b1b' },
-  employee: { bg: '#dbeafe', color: '#1e40af' },
-  consumer: { bg: '#d1fae5', color: '#065f46' },
-  high: { bg: '#fee2e2', color: '#991b1b' },
-  medium: { bg: '#dbeafe', color: '#1e40af' },
-  low: { bg: '#d1fae5', color: '#065f46' },
-  emergency: { bg: '#ef4444', color: '#ffffff' },
-  'in-progress': { bg: '#fef3c7', color: '#92400e' },
-  completed: { bg: '#d1fae5', color: '#065f46' },
-  assigned: { bg: '#ede9fe', color: '#5b21b6' },
-  resolved: { bg: '#d1fae5', color: '#065f46' },
-  present: { bg: '#d1fae5', color: '#065f46' },
-  late: { bg: '#fff7ed', color: '#c2410c' },
+// Four calm tones instead of a rainbow: the colour tells you the state, the word tells you which.
+const TONE = {
+  good:    { bg: 'var(--success-tint)', color: 'var(--success)' },
+  warn:    { bg: 'var(--warning-tint)', color: 'var(--accent-text)' },
+  bad:     { bg: 'var(--danger-tint)',  color: 'var(--danger)' },
+  neutral: { bg: 'var(--tint)',         color: 'var(--muted)' },
+};
+
+const TONE_OF = {
+  paid: 'good', active: 'good', success: 'good', completed: 'good', resolved: 'good', present: 'good', low: 'good', approved: 'good',
+  pending: 'warn', 'in-progress': 'warn', 'in progress': 'warn', late: 'warn', medium: 'warn', assigned: 'warn',
+  overdue: 'bad', suspended: 'bad', failed: 'bad', high: 'bad', emergency: 'bad', rejected: 'bad', admin: 'bad',
 };
 
 export default function Badge({ value }) {
-  const style = colors[value] || { bg: '#f1f5f9', color: '#64748b' };
+  const tone = TONE[TONE_OF[String(value).toLowerCase()] || 'neutral'];
   return (
     <span style={{
-      background: style.bg, color: style.color,
-      padding: '.2rem .65rem', borderRadius: '999px',
-      fontSize: '.75rem', fontWeight: 600, textTransform: 'capitalize',
-      display: 'inline-block'
+      background: tone.bg, color: tone.color,
+      padding: '2px 10px', borderRadius: 999,
+      fontSize: '.78rem', fontWeight: 600, textTransform: 'capitalize',
+      display: 'inline-block', whiteSpace: 'nowrap',
     }}>
       {value}
     </span>

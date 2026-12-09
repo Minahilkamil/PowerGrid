@@ -62,13 +62,13 @@ export default function NotificationsPage() {
               { title: 'Bill Due Reminder', date: 'Yesterday', target: 'All Consumers', type: 'Email' },
               { title: 'New Tariff Update', date: '2 days ago', target: 'Commercial', type: 'Both' },
             ].map((n, i) => (
-              <div key={i} style={{ padding: '1rem', background: '#f8fafc', borderRadius: '8px', borderLeft: '4px solid #3b82f6' }}>
+              <div key={i} style={{ padding: '1rem', background: '#EEF2EF', borderRadius: '8px', borderLeft: '4px solid #0B5563' }}>
                 <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{n.title}</div>
-                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.25rem' }}>
+                <div style={{ fontSize: '0.8rem', color: '#52616C', marginTop: '0.25rem' }}>
                   Target: {n.target} &bull; {n.date}
                 </div>
                 <div style={{ marginTop: '0.5rem' }}>
-                  <span style={{ fontSize: '0.7rem', background: '#eff6ff', color: '#3b82f6', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>{n.type}</span>
+                  <span style={{ fontSize: '0.7rem', background: '#EEF2EF', color: '#0B5563', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>{n.type}</span>
                 </div>
               </div>
             ))}

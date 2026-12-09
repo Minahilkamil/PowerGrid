@@ -21,7 +21,7 @@ export default function EmployeeMaintenancePage() {
       type: 'Corrective', status: 'in-progress', lastCheck: '2024-04-10', nextCheck: '2024-05-25' 
     },
     { 
-      id: 'MNT-503', equipment: 'Pole #442 Insulator', area: 'DHA Phase 5', 
+      id: 'MNT-503', equipment: 'Pole #7A5200 Insulator', area: 'DHA Phase 5', 
       type: 'Routine', status: 'completed', lastCheck: '2024-05-10', nextCheck: '2024-06-10' 
     },
   ]);
@@ -51,7 +51,7 @@ export default function EmployeeMaintenancePage() {
     { key: 'equipment', label: 'Equipment/Asset' },
     { key: 'type', label: 'Type' },
     { key: 'area', label: 'Area/Location' },
-    { key: 'nextCheck', label: 'Next Due', render: (r) => <span style={{color: '#ef4444', fontWeight: 500}}>{r.nextCheck}</span> },
+    { key: 'nextCheck', label: 'Next Due', render: (r) => <span style={{color: '#B3261E', fontWeight: 500}}>{r.nextCheck}</span> },
     { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
     { 
       key: 'actions', label: '', 
@@ -77,20 +77,20 @@ export default function EmployeeMaintenancePage() {
 
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
         <div className="section-card">
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Pending Checks</div>
-          <strong style={{ fontSize: '1.5rem', color: '#f59e0b' }}>12</strong>
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Pending Checks</div>
+          <strong style={{ fontSize: '1.5rem', color: '#9A6700' }}>12</strong>
         </div>
         <div className="section-card">
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Overdue</div>
-          <strong style={{ fontSize: '1.5rem', color: '#ef4444' }}>03</strong>
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Overdue</div>
+          <strong style={{ fontSize: '1.5rem', color: '#B3261E' }}>03</strong>
         </div>
         <div className="section-card">
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Completed (MTD)</div>
-          <strong style={{ fontSize: '1.5rem', color: '#10b981' }}>45</strong>
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Completed (MTD)</div>
+          <strong style={{ fontSize: '1.5rem', color: '#2F7D57' }}>45</strong>
         </div>
         <div className="section-card">
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Efficiency</div>
-          <strong style={{ fontSize: '1.5rem', color: '#3b82f6' }}>94%</strong>
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Efficiency</div>
+          <strong style={{ fontSize: '1.5rem', color: '#0B5563' }}>94%</strong>
         </div>
       </div>
 
@@ -104,7 +104,7 @@ export default function EmployeeMaintenancePage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className="tabs" style={{ display: 'flex', background: '#f1f5f9', padding: '4px', borderRadius: '10px' }}>
+        <div className="tabs" style={{ display: 'flex', background: '#EEF2EF', padding: '4px', borderRadius: '10px' }}>
           {['all', 'pending', 'in-progress', 'completed'].map(tab => (
             <button 
               key={tab}
@@ -112,7 +112,7 @@ export default function EmployeeMaintenancePage() {
               style={{ 
                 padding: '8px 16px', border: 'none', borderRadius: '8px', cursor: 'pointer',
                 background: filter === tab ? 'white' : 'transparent',
-                color: filter === tab ? '#1e293b' : '#64748b',
+                color: filter === tab ? '#0B5563' : '#52616C',
                 fontWeight: filter === tab ? 600 : 500,
                 boxShadow: filter === tab ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 textTransform: 'capitalize'

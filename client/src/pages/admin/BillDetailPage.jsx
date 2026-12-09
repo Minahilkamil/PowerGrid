@@ -67,7 +67,7 @@ export default function BillDetailPage() {
         <div className="info-card">
           <h3>Bill Breakdown</h3>
           <div style={{display:'flex',flexDirection:'column',gap:'.75rem'}}>
-            {[['Units Consumed',`${bill.unitsConsumed} kWh`],['Base Amount',`PKR ${bill.baseAmount?.toLocaleString()}`],['Fuel Adjustment',`PKR ${bill.fuelAdjustment?.toLocaleString()}`],['Service Tax',`PKR ${bill.serviceTax?.toLocaleString()}`],['Meter Rent',`PKR ${bill.meterRent}`],['Late Fee',`PKR ${bill.lateFee}`]].map(([l,v]) => (
+            {[['Units Consumed',`${bill.unitsConsumed} kWh`],['Base Amount',`PKR ${bill.baseAmount?.toLocaleString()}`],['Fuel Adjustment',`PKR ${bill.fuelAdjustment?.toLocaleString()}`],['Service Tax',`PKR ${bill.serviceTax?.toLocaleString()}`],['Meter Rent',`PKR ${(bill.meterRent ?? 0).toLocaleString()}`],['Late Fee',`PKR ${(bill.lateFee ?? 0).toLocaleString()}`]].map(([l,v]) => (
               <div key={l} style={{display:'flex',justifyContent:'space-between',fontSize:'.875rem',padding:'.5rem 0',borderBottom:'1px solid var(--border)'}}>
                 <span style={{color:'var(--text-muted)'}}>{l}</span>
                 <span style={{fontWeight:600}}>{v}</span>
@@ -83,8 +83,8 @@ export default function BillDetailPage() {
 
       <Modal open={payModal} onClose={() => setPayModal(false)} title="Process Payment" width="400px">
         <form onSubmit={handlePay} className="modal-form">
-          <div style={{background:'#f0fdf4',padding:'1rem',borderRadius:'8px',marginBottom:'.5rem'}}>
-            <p style={{fontSize:'.875rem',color:'#065f46'}}>Amount to pay: <strong>PKR {bill.totalAmount?.toLocaleString()}</strong></p>
+          <div style={{background:'#E3F1E8',padding:'1rem',borderRadius:'8px',marginBottom:'.5rem'}}>
+            <p style={{fontSize:'.875rem',color:'#1F6B46'}}>Amount to pay: <strong>PKR {bill.totalAmount?.toLocaleString()}</strong></p>
           </div>
           <div className="form-group">
             <label>Payment Method</label>

@@ -74,12 +74,12 @@ export default function EmployeesPage() {
       key: 'name', label: 'Employee',
       render: (emp) => (
         <div className="user-cell">
-          <div className="user-avatar" style={{ background: emp.approvalStatus === 'pending' ? '#fef3c7' : '#eff6ff', color: emp.approvalStatus === 'pending' ? '#d97706' : '#3b82f6' }}>
+          <div className="user-avatar" style={{ background: emp.approvalStatus === 'pending' ? '#FFF1CC' : '#EEF2EF', color: emp.approvalStatus === 'pending' ? '#9A6700' : '#0B5563' }}>
             {emp.name?.[0].toUpperCase()}
           </div>
           <div>
             <div style={{ fontWeight: 600 }}>{emp.name}</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{emp.email}</div>
+            <div style={{ fontSize: '0.75rem', color: '#52616C' }}>{emp.email}</div>
           </div>
         </div>
       )
@@ -140,7 +140,7 @@ export default function EmployeesPage() {
             setAddModal(true);
           }}
           style={{ 
-            background: 'linear-gradient(135deg, #2563eb, #3b82f6)',
+            background: 'linear-gradient(135deg, #0B5563, #0B5563)',
             color: 'white',
             padding: '12px 24px',
             borderRadius: '10px',
@@ -155,16 +155,16 @@ export default function EmployeesPage() {
 
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '2rem' }}>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#eff6ff', color: '#3b82f6', borderRadius: '12px' }}><FiBriefcase /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Total Staff</div><strong>{stats.total}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#EEF2EF', color: '#0B5563', borderRadius: '12px' }}><FiBriefcase /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Total Staff</div><strong>{stats.total}</strong></div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#ecfdf5', color: '#10b981', borderRadius: '12px' }}><FiCheckCircle /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Active</div><strong>{stats.active}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#E3F1E8', color: '#2F7D57', borderRadius: '12px' }}><FiCheckCircle /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Active</div><strong>{stats.active}</strong></div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <div style={{ padding: '0.75rem', background: '#fffbeb', color: '#d97706', borderRadius: '12px' }}><FiClock /></div>
-          <div><div style={{ color: '#64748b', fontSize: '0.85rem' }}>Pending</div><strong>{stats.pending}</strong></div>
+          <div style={{ padding: '0.75rem', background: '#FFF1CC', color: '#9A6700', borderRadius: '12px' }}><FiClock /></div>
+          <div><div style={{ color: '#52616C', fontSize: '0.85rem' }}>Pending</div><strong>{stats.pending}</strong></div>
         </div>
       </div>
 

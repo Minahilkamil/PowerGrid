@@ -47,18 +47,18 @@ export default function EmployeeReportsPage() {
 
       <div className="dashboard-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', marginBottom: '2.5rem' }}>
         <div className="section-card" style={{ textAlign: 'center' }}>
-          <FiActivity style={{ color: '#3b82f6', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Total Readings</div>
+          <FiActivity style={{ color: '#0B5563', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Total Readings</div>
           <strong style={{ fontSize: '1.25rem' }}>1,245</strong>
         </div>
         <div className="section-card" style={{ textAlign: 'center' }}>
-          <FiPieChart style={{ color: '#10b981', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Resolution Rate</div>
+          <FiPieChart style={{ color: '#2F7D57', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Resolution Rate</div>
           <strong style={{ fontSize: '1.25rem' }}>98.2%</strong>
         </div>
         <div className="section-card" style={{ textAlign: 'center' }}>
-          <FiCalendar style={{ color: '#8b5cf6', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
-          <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Active Days</div>
+          <FiCalendar style={{ color: '#52616C', fontSize: '1.5rem', marginBottom: '0.5rem' }} />
+          <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Active Days</div>
           <strong style={{ fontSize: '1.25rem' }}>22/24</strong>
         </div>
       </div>

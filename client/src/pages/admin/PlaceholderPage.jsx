@@ -7,8 +7,8 @@ export default function PlaceholderPage({ title }) {
       <div style={{ 
         width: 80, 
         height: 80, 
-        background: '#eff6ff', 
-        color: '#3b82f6', 
+        background: '#EEF2EF', 
+        color: '#0B5563', 
         borderRadius: '50%', 
         display: 'flex', 
         alignItems: 'center', 
@@ -18,8 +18,8 @@ export default function PlaceholderPage({ title }) {
       }}>
         <FiInfo />
       </div>
-      <h2 style={{ fontSize: '1.5rem', color: '#111827', marginBottom: '0.5rem' }}>{title} Module</h2>
-      <p style={{ color: '#64748b', maxWidth: '400px', margin: '0 auto' }}>
+      <h2 style={{ fontSize: '1.5rem', color: '#0B5563', marginBottom: '0.5rem' }}>{title} Module</h2>
+      <p style={{ color: '#52616C', maxWidth: '400px', margin: '0 auto' }}>
         This module is currently being implemented. Dynamic features and full functionality will be available soon.
       </p>
     </div>

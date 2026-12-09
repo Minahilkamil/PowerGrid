@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/public-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
     "axios": "1.7.2",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",

@@ -16,7 +16,7 @@ export default function TheftDetectionPage() {
     { key: 'consumer', label: 'Consumer', render: (a) => <strong>{a.consumer}</strong> },
     { key: 'type', label: 'Detection Type' },
     { key: 'severity', label: 'Severity', render: (a) => <Badge value={a.severity} color={a.severity === 'Urgent' ? 'red' : a.severity === 'High' ? 'orange' : 'yellow'} /> },
-    { key: 'details', label: 'Details', render: (a) => <span style={{ fontSize: '0.85rem', color: '#64748b' }}>{a.details}</span> },
+    { key: 'details', label: 'Details', render: (a) => <span style={{ fontSize: '0.85rem', color: '#52616C' }}>{a.details}</span> },
     { key: 'status', label: 'Status', render: (a) => <Badge value={a.status} color="blue" /> },
     {
       key: 'actions', label: 'Actions',
@@ -39,12 +39,12 @@ export default function TheftDetectionPage() {
       </div>
 
       <div className="stats-grid">
-        <div className="section-card" style={{ background: '#fef2f2', border: '1px solid #fecaca' }}>
-          <h4 style={{ color: '#991b1b', marginBottom: '0.5rem' }}>Active Alerts</h4>
-          <h2 style={{ color: '#7f1d1d' }}>{alerts.filter(a => a.status !== 'Resolved').length}</h2>
+        <div className="section-card" style={{ background: '#FBE4E2', border: '1px solid #FBE4E2' }}>
+          <h4 style={{ color: '#B3261E', marginBottom: '0.5rem' }}>Active Alerts</h4>
+          <h2 style={{ color: '#8F1D18' }}>{alerts.filter(a => a.status !== 'Resolved').length}</h2>
         </div>
         <div className="section-card">
-          <h4 style={{ color: '#64748b', marginBottom: '0.5rem' }}>Total Losses Prevented</h4>
+          <h4 style={{ color: '#52616C', marginBottom: '0.5rem' }}>Total Losses Prevented</h4>
           <h2>PKR 124,500</h2>
         </div>
       </div>

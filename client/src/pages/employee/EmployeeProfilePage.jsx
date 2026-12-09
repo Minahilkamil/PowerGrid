@@ -32,7 +32,7 @@ export default function EmployeeProfilePage() {
       <div className="profile-header-card section-card" style={{ marginBottom: '2rem' }}>
         <div className="profile-cover" style={{ 
           height: '150px', 
-          background: 'linear-gradient(135deg, #1e40af, #3b82f6)', 
+          background: 'linear-gradient(135deg, #0B5563, #0B5563)', 
           borderRadius: '12px 12px 0 0',
           margin: '-1.5rem -1.5rem 0 -1.5rem',
           position: 'relative'
@@ -51,14 +51,14 @@ export default function EmployeeProfilePage() {
                 background: 'white', border: '4px solid white', 
                 fontSize: '3rem', display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1)',
-                color: '#1e40af'
+                color: '#0B5563'
               }}>
                 {employeeInfo.fullName[0]}
               </div>
               <button className="avatar-edit-btn" style={{
                 position: 'absolute', bottom: '5px', right: '5px',
                 width: '32px', height: '32px', borderRadius: '50%',
-                background: 'white', border: '1px solid #e2e8f0',
+                background: 'white', border: '1px solid #EEF2EF',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 cursor: 'pointer'
               }}>
@@ -66,8 +66,8 @@ export default function EmployeeProfilePage() {
               </button>
             </div>
             <div className="profile-name-section" style={{ paddingBottom: '10px' }}>
-              <h2 style={{ margin: 0, color: '#1e293b' }}>{employeeInfo.fullName}</h2>
-              <p style={{ margin: 0, color: '#64748b' }}>{employeeInfo.designation} • {employeeInfo.id}</p>
+              <h2 style={{ margin: 0, color: '#0B5563' }}>{employeeInfo.fullName}</h2>
+              <p style={{ margin: 0, color: '#52616C' }}>{employeeInfo.designation} • {employeeInfo.id}</p>
             </div>
           </div>
         </div>
@@ -83,31 +83,31 @@ export default function EmployeeProfilePage() {
           </div>
           <div className="info-list" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
             <div className="info-item">
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Department</label>
+              <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Department</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                 <FiBriefcase className="text-blue" /> {employeeInfo.department}
               </div>
             </div>
             <div className="info-item">
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Assigned Area</label>
+              <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Assigned Area</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                 <FiMapPin className="text-blue" /> {employeeInfo.assignedArea}
               </div>
             </div>
             <div className="info-item">
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Phone Number</label>
+              <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Phone Number</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                 <FiPhone className="text-blue" /> {employeeInfo.phone}
               </div>
             </div>
             <div className="info-item">
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Email Address</label>
+              <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Email Address</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                 <FiMail className="text-blue" /> {employeeInfo.email}
               </div>
             </div>
             <div className="info-item">
-              <label style={{ color: '#64748b', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Joining Date</label>
+              <label style={{ color: '#52616C', fontSize: '0.85rem', display: 'block', marginBottom: '4px' }}>Joining Date</label>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontWeight: 500 }}>
                 <FiCalendar className="text-blue" /> {employeeInfo.joiningDate}
               </div>
@@ -122,8 +122,8 @@ export default function EmployeeProfilePage() {
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1rem' }}>
               {employeeInfo.zones.map(zone => (
                 <span key={zone} style={{ 
-                  padding: '0.5rem 1rem', background: '#eff6ff', 
-                  color: '#1e40af', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 500 
+                  padding: '0.5rem 1rem', background: '#EEF2EF', 
+                  color: '#0B5563', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 500 
                 }}>
                   {zone}
                 </span>
@@ -149,13 +149,13 @@ export default function EmployeeProfilePage() {
               {employeeInfo.workHistory.map((item, i) => (
                 <div key={i} style={{ 
                   display: 'flex', justifyContent: 'space-between', padding: '0.75rem 0',
-                  borderBottom: i === 2 ? 'none' : '1px solid #f1f5f9'
+                  borderBottom: i === 2 ? 'none' : '1px solid #EEF2EF'
                 }}>
                   <div>
                     <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{item.task}</div>
-                    <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{item.date}</div>
+                    <div style={{ fontSize: '0.8rem', color: '#52616C' }}>{item.date}</div>
                   </div>
-                  <span style={{ color: '#10b981', fontSize: '0.85rem', fontWeight: 600 }}>{item.status}</span>
+                  <span style={{ color: '#2F7D57', fontSize: '0.85rem', fontWeight: 600 }}>{item.status}</span>
                 </div>
               ))}
             </div>

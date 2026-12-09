@@ -120,14 +120,14 @@ export default function EmployeeAttendancePage() {
         {/* Check-in Card */}
         <div className="section-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem 2rem', textAlign: 'center' }}>
           <div style={{ 
-            width: '80px', height: '80px', borderRadius: '50%', background: '#f1f5f9',
+            width: '80px', height: '80px', borderRadius: '50%', background: '#EEF2EF',
             display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.5rem',
-            color: '#1e40af', fontSize: '2rem'
+            color: '#0B5563', fontSize: '2rem'
           }}>
             <FiUserCheck />
           </div>
           <h2 style={{ marginBottom: '0.5rem' }}>{currentTime.toLocaleTimeString()}</h2>
-          <p style={{ color: '#64748b', marginBottom: '2rem' }}>{currentTime.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+          <p style={{ color: '#52616C', marginBottom: '2rem' }}>{currentTime.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
 
           <div style={{ width: '100%', marginBottom: '1.5rem' }}>
             {status === 'checked-out' ? (
@@ -143,14 +143,14 @@ export default function EmployeeAttendancePage() {
               <button 
                 className="btn-secondary" 
                 onClick={() => { setStatus('checked-out'); toast.success('Checked out successfully!'); }}
-                style={{ width: '100%', height: '56px', fontSize: '1.1rem', background: '#fef2f2', color: '#ef4444', borderColor: '#fee2e2', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem' }}
+                style={{ width: '100%', height: '56px', fontSize: '1.1rem', background: '#FBE4E2', color: '#B3261E', borderColor: '#FBE4E2', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem' }}
               >
                 <FiLogOut /> Check Out
               </button>
             )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#64748b', fontSize: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#52616C', fontSize: '0.85rem' }}>
             <FiMapPin /> {location ? `GPS Verified: ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : 'Location access required'}
           </div>
         </div>
@@ -159,16 +159,16 @@ export default function EmployeeAttendancePage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
             <div className="section-card" style={{ textAlign: 'center' }}>
-              <div style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Present Days</div>
-              <strong style={{ fontSize: '1.5rem', color: '#10b981' }}>18</strong>
+              <div style={{ color: '#52616C', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Present Days</div>
+              <strong style={{ fontSize: '1.5rem', color: '#2F7D57' }}>18</strong>
             </div>
             <div className="section-card" style={{ textAlign: 'center' }}>
-              <div style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Late Arrivals</div>
-              <strong style={{ fontSize: '1.5rem', color: '#f59e0b' }}>04</strong>
+              <div style={{ color: '#52616C', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Late Arrivals</div>
+              <strong style={{ fontSize: '1.5rem', color: '#9A6700' }}>04</strong>
             </div>
             <div className="section-card" style={{ textAlign: 'center' }}>
-              <div style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Working Hours</div>
-              <strong style={{ fontSize: '1.5rem', color: '#3b82f6' }}>142h</strong>
+              <div style={{ color: '#52616C', fontSize: '0.85rem', marginBottom: '0.5rem' }}>Working Hours</div>
+              <strong style={{ fontSize: '1.5rem', color: '#0B5563' }}>142h</strong>
             </div>
           </div>
 
@@ -185,12 +185,12 @@ export default function EmployeeAttendancePage() {
       <Modal open={reportModal} onClose={() => setReportModal(false)} title="Detailed Attendance Report">
         <div style={{ padding: '0.5rem' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem', marginBottom: '2rem' }}>
-            <div className="section-card" style={{ background: '#f8fafc' }}>
-              <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Employee Name</div>
+            <div className="section-card" style={{ background: '#EEF2EF' }}>
+              <div style={{ color: '#52616C', fontSize: '0.8rem' }}>Employee Name</div>
               <strong style={{ fontSize: '1rem' }}>Ali Hassan</strong>
             </div>
-            <div className="section-card" style={{ background: '#f8fafc' }}>
-              <div style={{ color: '#64748b', fontSize: '0.8rem' }}>Report Period</div>
+            <div className="section-card" style={{ background: '#EEF2EF' }}>
+              <div style={{ color: '#52616C', fontSize: '0.8rem' }}>Report Period</div>
               <strong style={{ fontSize: '1rem' }}>May 2024</strong>
             </div>
           </div>
@@ -198,7 +198,7 @@ export default function EmployeeAttendancePage() {
           <Table 
             columns={[
               ...columns,
-              { key: 'location', label: 'GPS Status', render: () => <span style={{fontSize:'0.8rem', color:'#10b981'}}><FiMapPin size={12}/> Verified</span> }
+              { key: 'location', label: 'GPS Status', render: () => <span style={{fontSize:'0.8rem', color:'#2F7D57'}}><FiMapPin size={12}/> Verified</span> }
             ]} 
             data={fullHistory} 
             loading={false} 

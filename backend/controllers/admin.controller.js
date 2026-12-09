@@ -4,7 +4,7 @@ import MeterReading from '../models/MeterReading.js';
 import Bill from '../models/Bill.js';
 import Payment from '../models/Payment.js';
 import Complaint from '../models/Complaint.js';
-import Outage from '../models/Outage.js';
+import { countActiveNow } from './loadShedding.controller.js';
 
 // @desc    Get dashboard statistics
 // @route   GET /api/admin/dashboard
@@ -26,8 +26,8 @@ export const getDashboardStats = async (req, res, next) => {
       Bill.countDocuments({ status: 'paid' }),
       Bill.countDocuments({ status: 'overdue' }),
       MeterReading.countDocuments(),
-      Complaint.countDocuments({ status: 'Pending' }),
-      Outage.countDocuments({ status: 'Active' }),
+      Complaint.countDocuments({ status: { $in: ['pending', 'assigned', 'in_progress'] } }),
+      countActiveNow(),
       User.countDocuments({ role: 'employee', isActive: true }),
     ]);
 
@@ -79,9 +79,42 @@ export const getDashboardStats = async (req, res, next) => {
       overdue: overdueBills,
     };
 
+    // Latest billing month: how much was billed, how much has come in, and who used the most
+    const latestBill = await Bill.findOne().sort({ year: -1, month: -1 }).select('month year');
+    let thisMonth = null;
+    let topConsumers = [];
+    if (latestBill) {
+      const { month, year } = latestBill;
+      const [agg] = await Bill.aggregate([
+        { $match: { month, year } },
+        { $group: {
+            _id: null,
+            billed: { $sum: '$totalAmount' },
+            bills: { $sum: 1 },
+            paidBills: { $sum: { $cond: [{ $eq: ['$status', 'paid'] }, 1, 0] } },
+            collected: { $sum: { $cond: [{ $eq: ['$status', 'paid'] }, '$totalAmount', 0] } },
+        } },
+      ]);
+      thisMonth = { month, year, billed: agg?.billed || 0, collected: agg?.collected || 0, bills: agg?.bills || 0, paidBills: agg?.paidBills || 0 };
+      topConsumers = await Bill.find({ month, year })
+        .sort({ unitsConsumed: -1 }).limit(5)
+        .populate('consumer', 'fullName meterNumber')
+        .select('unitsConsumed totalAmount status consumer');
+    }
+
+    // Active consumers whose reading for the current calendar month is still missing
+    const nowDate = new Date();
+    const doneIds = await MeterReading.distinct('consumer', { month: nowDate.getMonth() + 1, year: nowDate.getFullYear() });
+    const readingsDue = await Consumer.countDocuments({ status: 'active', _id: { $nin: doneIds } });
+    const unbilledReadings = (await MeterReading.countDocuments()) - (await Bill.countDocuments({ meterReading: { $ne: null } }));
+
     res.status(200).json({
       success: true,
       data: {
+        thisMonth,
+        topConsumers,
+        readingsDue,
+        unbilledReadings: Math.max(unbilledReadings, 0),
         totalConsumers,
         totalRevenue,
         pendingBills,

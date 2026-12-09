@@ -1,3 +1,4 @@
+import { canAccessConsumer, forbidden } from '../utils/access.js';
 import Payment from '../models/Payment.js';
 import Bill from '../models/Bill.js';
 import Consumer from '../models/Consumer.js';
@@ -8,12 +9,14 @@ import sendNotification from '../utils/sendNotification.js';
 // @access  Private
 export const processPayment = async (req, res, next) => {
   try {
-    const { billId, paymentMethod, cardDetails } = req.body;
+    const { billId, paymentMethod } = req.body;
 
     const bill = await Bill.findById(billId).populate('consumer');
     if (!bill) {
       return res.status(404).json({ success: false, message: 'Bill not found' });
     }
+
+    if (!(await canAccessConsumer(req.user, bill.consumer?._id))) return forbidden(res);
 
     if (bill.status === 'paid') {
       return res.status(400).json({ success: false, message: 'Bill is already paid' });
@@ -34,13 +37,6 @@ export const processPayment = async (req, res, next) => {
       status: 'success',
       paymentDate: new Date(),
       processedBy: req.user._id,
-      // Mocking card details storage (only last 4 digits for security)
-      ...(paymentMethod === 'card' && cardDetails && {
-        metadata: {
-          cardLast4: cardDetails.number.slice(-4),
-          cardHolder: cardDetails.name
-        }
-      })
     });
 
     // Update bill status
@@ -115,6 +111,8 @@ export const getConsumerPayments = async (req, res, next) => {
     const limit = parseInt(req.query.limit, 10) || 10;
     const skip = (page - 1) * limit;
 
+    if (!(await canAccessConsumer(req.user, req.params.consumerId))) return forbidden(res);
+
     const filter = { consumer: req.params.consumerId };
 
     const [payments, total] = await Promise.all([
@@ -159,6 +157,8 @@ export const getPaymentReceipt = async (req, res, next) => {
     if (!payment) {
       return res.status(404).json({ success: false, message: 'Payment not found' });
     }
+
+    if (!(await canAccessConsumer(req.user, payment.consumer?._id))) return forbidden(res);
 
     const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'];

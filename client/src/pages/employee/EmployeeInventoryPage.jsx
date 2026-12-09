@@ -69,23 +69,23 @@ export default function EmployeeInventoryPage() {
 
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', background: '#eff6ff', color: '#3b82f6', borderRadius: '12px' }}><FiBox /></div>
+          <div style={{ padding: '0.75rem', background: '#EEF2EF', color: '#0B5563', borderRadius: '12px' }}><FiBox /></div>
           <div>
-            <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Total Categories</div>
+            <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Total Categories</div>
             <strong>24 Items</strong>
           </div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', background: '#fef2f2', color: '#ef4444', borderRadius: '12px' }}><FiAlertTriangle /></div>
+          <div style={{ padding: '0.75rem', background: '#FBE4E2', color: '#B3261E', borderRadius: '12px' }}><FiAlertTriangle /></div>
           <div>
-            <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Low Stock Alerts</div>
+            <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Low Stock Alerts</div>
             <strong>05 Items</strong>
           </div>
         </div>
         <div className="section-card" style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-          <div style={{ padding: '0.75rem', background: '#ecfdf5', color: '#10b981', borderRadius: '12px' }}><FiCheckCircle /></div>
+          <div style={{ padding: '0.75rem', background: '#E3F1E8', color: '#2F7D57', borderRadius: '12px' }}><FiCheckCircle /></div>
           <div>
-            <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Assigned Tools</div>
+            <div style={{ color: '#52616C', fontSize: '0.85rem' }}>Assigned Tools</div>
             <strong>12 Tools</strong>
           </div>
         </div>
@@ -110,13 +110,13 @@ export default function EmployeeInventoryPage() {
             { name: 'Safety Harness', icon: <FiZap />, date: 'Feb 15, 2024' },
             { name: 'Multimeter V3', icon: <FiActivity />, date: 'Mar 10, 2024' },
           ].map((item, i) => (
-            <div key={i} style={{ padding: '1.25rem', border: '1px solid #f1f5f9', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#f8fafc', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div key={i} style={{ padding: '1.25rem', border: '1px solid #EEF2EF', borderRadius: '14px', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ width: '40px', height: '40px', borderRadius: '10px', background: '#EEF2EF', color: '#52616C', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {item.icon}
               </div>
               <div>
                 <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{item.name}</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Issued: {item.date}</div>
+                <div style={{ fontSize: '0.75rem', color: '#7B8A94' }}>Issued: {item.date}</div>
               </div>
             </div>
           ))}

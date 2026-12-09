@@ -2,12 +2,14 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import connectDB from './config/db.js';
+import { ensureDefaultTariffs } from './utils/tariff.js';
 import User from './models/User.js';
 import Consumer from './models/Consumer.js';
 import MeterReading from './models/MeterReading.js';
 import Bill from './models/Bill.js';
 import Payment from './models/Payment.js';
 import Notification from './models/Notification.js';
+import UsageAnalytics from './models/UsageAnalytics.js';
 import { calculateBill } from './utils/billCalculator.js';
 
 const seed = async () => {
@@ -21,6 +23,7 @@ const seed = async () => {
     Bill.deleteMany(),
     Payment.deleteMany(),
     Notification.deleteMany(),
+    UsageAnalytics.deleteMany(),
   ]);
   console.log('Cleared existing data.');
 
@@ -108,7 +111,7 @@ const seed = async () => {
   const now = new Date();
   const months = [];
   for (let i = 3; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     months.push({ month: d.getMonth() + 1, year: d.getFullYear() });
   }
 
@@ -197,6 +200,37 @@ const seed = async () => {
     paymentCount++;
   }
   console.log(`Created ${paymentCount} payments.`);
+
+  // ── Daily / hourly usage for the analytics page (last 30 days) ─────────────
+  // Typical household load shape: low at night, small morning bump, evening peak
+  const hourWeights = [2,2,1.5,1.5,1.5,2,3,4,3.5,3,3,3.5,4,4,3.5,3.5,4,5,7,9,10,8,5,3];
+  const weightSum = hourWeights.reduce((a, b) => a + b, 0);
+  const usageDocs = [];
+  for (let ci = 0; ci < consumers.length; ci++) {
+    const baseDaily = monthlyUnits[ci][3] / 30; // matches the latest bill
+    for (let day = 29; day >= 0; day--) {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - day);
+      const weekend = [0, 6].includes(date.getDay());
+      const dailyTotal = baseDaily * (weekend ? 1.15 : 0.95) * (0.85 + Math.random() * 0.3);
+      const hourlyUsage = hourWeights.map((w, hour) => ({
+        hour,
+        units: Number(((dailyTotal * w) / weightSum).toFixed(3)),
+      }));
+      usageDocs.push({
+        consumer: consumers[ci]._id,
+        date,
+        hourlyUsage,
+        dailyTotal: Number(dailyTotal.toFixed(2)),
+        peakHour: 20,
+      });
+    }
+  }
+  await UsageAnalytics.insertMany(usageDocs);
+  console.log(`Created ${usageDocs.length} daily usage records.`);
+  await ensureDefaultTariffs();
+  console.log('Default tariffs ready.');
 
   // ── Sample notifications ──────────────────────────────────────────────────
   const notifData = [

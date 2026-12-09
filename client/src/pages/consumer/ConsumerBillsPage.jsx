@@ -4,9 +4,42 @@ import Table from '../../components/Table.jsx';
 import Badge from '../../components/Badge.jsx';
 import Modal from '../../components/Modal.jsx';
 import toast from 'react-hot-toast';
-import { FiCreditCard, FiDownload, FiEye, FiPrinter, FiMail, FiBarChart2, FiShield, FiZap, FiCheckCircle } from 'react-icons/fi';
+import { FiCreditCard, FiDownload, FiEye, FiPrinter, FiMail, FiBarChart2, FiShield, FiZap, FiCheckCircle, FiSmartphone, FiHome } from 'react-icons/fi';
 import '../admin/Page.css';
 import './Consumer.css';
+
+const EMPTY_PAY_FORM = { mobile: '', cardNumber: '', holder: '', expiry: '', cvc: '', account: '' };
+
+// Luhn checksum – the same check real card forms run before sending anything
+const luhnValid = (digits) => {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+    sum += d;
+  }
+  return sum % 10 === 0;
+};
+
+const validatePayment = (method, f) => {
+  if (method === 'easypaisa' || method === 'jazzcash') {
+    if (!/^03\d{9}$/.test(f.mobile)) return 'Enter a valid mobile account number (03XXXXXXXXX)';
+  }
+  if (method === 'credit_card') {
+    const digits = f.cardNumber.replace(/\s/g, '');
+    if (!/^\d{16}$/.test(digits)) return 'Card number must be 16 digits';
+    if (!luhnValid(digits)) return 'This card number is not valid';
+    if (!f.holder.trim()) return 'Enter the cardholder name';
+    const m = f.expiry.match(/^(0[1-9]|1[0-2])\/(\d{2})$/);
+    if (!m) return 'Expiry must be in MM/YY format';
+    if (new Date(2000 + Number(m[2]), Number(m[1]), 1) <= new Date()) return 'This card has expired';
+    if (!/^\d{3}$/.test(f.cvc)) return 'CVC must be 3 digits';
+  }
+  if (method === 'bank_transfer') {
+    if (!/^[A-Za-z0-9]{10,24}$/.test(f.account.replace(/\s/g, ''))) return 'Enter a valid account number / IBAN (10–24 characters)';
+  }
+  return null;
+};
 
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -20,7 +53,7 @@ export default function ConsumerBillsPage() {
   const [selectedBill, setSelectedBill] = useState(null);
   const [paymentResult, setPaymentResult] = useState(null);
   const [payMethod, setPayMethod] = useState('easypaisa');
-  const [cardForm, setCardForm] = useState({ number: '', expiry: '', cvc: '', name: '' });
+  const [payForm, setPayForm] = useState(EMPTY_PAY_FORM);
   const [paying, setPaying] = useState(false);
 
   useEffect(() => {
@@ -43,20 +76,18 @@ export default function ConsumerBillsPage() {
     }
   };
 
-  const openPay = (bill) => { setSelectedBill(bill); setPayModal(true); };
+  const openPay = (bill) => { setSelectedBill(bill); setPayForm(EMPTY_PAY_FORM); setPayModal(true); };
   const openView = (bill) => { setSelectedBill(bill); setViewModal(true); };
 
   const handlePay = async (e) => {
     e.preventDefault();
-    if (payMethod === 'card' && (!cardForm.number || !cardForm.expiry || !cardForm.cvc)) {
-      return toast.error('Please fill all card details');
-    }
+    const problem = validatePayment(payMethod, payForm);
+    if (problem) return toast.error(problem);
     setPaying(true);
     try {
       const res = await paymentAPI.process({ 
         billId: selectedBill._id, 
-        paymentMethod: payMethod,
-        cardDetails: payMethod === 'card' ? cardForm : null
+        paymentMethod: payMethod, // card / wallet details are validated here and never sent to the server
       });
       setPaymentResult(res.data.data);
       toast.success('Payment successful!');
@@ -185,10 +216,10 @@ export default function ConsumerBillsPage() {
               <label>Select Payment Method</label>
               <div className="payment-methods-grid">
                 {[
-                  { id: 'easypaisa', label: 'EasyPaisa', icon: '💸' },
-                  { id: 'jazzcash', label: 'JazzCash', icon: '📱' },
-                  { id: 'card', label: 'Debit/Credit Card', icon: '💳' },
-                  { id: 'bank_transfer', label: 'Bank Transfer', icon: '🏦' }
+                  { id: 'easypaisa', label: 'EasyPaisa', icon: <FiSmartphone /> },
+                  { id: 'jazzcash', label: 'JazzCash', icon: <FiSmartphone /> },
+                  { id: 'credit_card', label: 'Debit/Credit Card', icon: <FiCreditCard /> },
+                  { id: 'bank_transfer', label: 'Bank Transfer', icon: <FiHome /> }
                 ].map(m => (
                   <div 
                     key={m.id} 
@@ -202,42 +233,61 @@ export default function ConsumerBillsPage() {
               </div>
             </div>
 
-            {payMethod === 'card' && (
-              <div className="card-details-fields animate-fade-in">
-                <div className="form-group">
-                  <label>Card Number</label>
-                  <input 
-                    type="text" 
-                    placeholder="xxxx xxxx xxxx xxxx"
-                    value={cardForm.number}
-                    onChange={(e) => setCardForm({...cardForm, number: e.target.value})}
-                    maxLength={16}
-                  />
-                </div>
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Expiry Date</label>
-                    <input 
-                      type="text" 
-                      placeholder="MM/YY"
-                      value={cardForm.expiry}
-                      onChange={(e) => setCardForm({...cardForm, expiry: e.target.value})}
-                      maxLength={5}
-                    />
-                  </div>
-                  <div className="form-group">
-                    <label>CVC</label>
-                    <input 
-                      type="password" 
-                      placeholder="***"
-                      value={cardForm.cvc}
-                      onChange={(e) => setCardForm({...cardForm, cvc: e.target.value})}
-                      maxLength={3}
-                    />
-                  </div>
-                </div>
+            <div className="card-details-fields animate-fade-in">
+              <div style={{ background: '#FFF1CC', border: '1px solid #9A6700', color: '#7A5200', borderRadius: 10, padding: '.6rem .8rem', fontSize: '.8rem', marginBottom: '.9rem' }}>
+                <strong>Demo mode</strong> – no real money is charged and these details are not stored.
+                {payMethod === 'credit_card' && <> Test card: <code>4242 4242 4242 4242</code>, any future expiry, any 3-digit CVC.</>}
+                {(payMethod === 'easypaisa' || payMethod === 'jazzcash') && <> Use any number like <code>03001234567</code>.</>}
+                {payMethod === 'bank_transfer' && <> Use any 10–24 character value, e.g. <code>PK36DEMO0000001234567890</code>.</>}
               </div>
-            )}
+
+              {(payMethod === 'easypaisa' || payMethod === 'jazzcash') && (
+                <div className="form-group">
+                  <label>{payMethod === 'easypaisa' ? 'EasyPaisa' : 'JazzCash'} Mobile Account Number</label>
+                  <input type="tel" inputMode="numeric" placeholder="03XXXXXXXXX" maxLength={11} value={payForm.mobile}
+                    onChange={(e) => setPayForm({ ...payForm, mobile: e.target.value.replace(/\D/g, '') })} />
+                </div>
+              )}
+
+              {payMethod === 'credit_card' && (
+                <>
+                  <div className="form-group">
+                    <label>Card Number</label>
+                    <input type="text" inputMode="numeric" placeholder="1234 5678 9012 3456" maxLength={19} autoComplete="off"
+                      value={payForm.cardNumber}
+                      onChange={(e) => setPayForm({ ...payForm, cardNumber: e.target.value.replace(/\D/g, '').slice(0, 16).replace(/(.{4})/g, '$1 ').trim() })} />
+                  </div>
+                  <div className="form-group">
+                    <label>Cardholder Name</label>
+                    <input type="text" placeholder="Name on card" autoComplete="off" value={payForm.holder}
+                      onChange={(e) => setPayForm({ ...payForm, holder: e.target.value })} />
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label>Expiry Date</label>
+                      <input type="text" inputMode="numeric" placeholder="MM/YY" maxLength={5} autoComplete="off" value={payForm.expiry}
+                        onChange={(e) => {
+                          const d = e.target.value.replace(/\D/g, '').slice(0, 4);
+                          setPayForm({ ...payForm, expiry: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d });
+                        }} />
+                    </div>
+                    <div className="form-group">
+                      <label>CVC</label>
+                      <input type="password" inputMode="numeric" placeholder="***" maxLength={3} autoComplete="off" value={payForm.cvc}
+                        onChange={(e) => setPayForm({ ...payForm, cvc: e.target.value.replace(/\D/g, '') })} />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {payMethod === 'bank_transfer' && (
+                <div className="form-group">
+                  <label>Your Account Number / IBAN</label>
+                  <input type="text" placeholder="PK36XXXX0000001234567890" maxLength={24} autoComplete="off" value={payForm.account}
+                    onChange={(e) => setPayForm({ ...payForm, account: e.target.value.replace(/[^A-Za-z0-9\s]/g, '').toUpperCase() })} />
+                </div>
+              )}
+            </div>
 
             <div className="modal-actions">
               <button type="button" className="btn btn--light" onClick={() => setPayModal(false)}>Cancel</button>
@@ -246,7 +296,7 @@ export default function ConsumerBillsPage() {
               </button>
             </div>
             <p className="payment-footer">
-              <FiShield /> Secure 256-bit encrypted transaction
+              <FiShield /> Demo checkout – simulated payment, no real transaction
             </p>
           </form>
         )}

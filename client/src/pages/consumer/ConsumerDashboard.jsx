@@ -1,26 +1,55 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { consumerAPI, billAPI, paymentAPI, complaintAPI, outageAPI } from '../../services/api.js';
-import StatCard from '../../components/StatCard.jsx';
+import { consumerAPI, billAPI, paymentAPI, complaintAPI, outageAPI, tariffAPI } from '../../services/api.js';
 import Badge from '../../components/Badge.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import {
-  FiFileText, FiCreditCard, FiActivity, FiAlertTriangle,
-  FiCheckCircle, FiArrowRight, FiZap, FiRefreshCw,
-  FiMessageSquare, FiClock, FiShield, FiTrendingUp, FiDownload,
-  FiPlus, FiMapPin, FiCalendar
-} from 'react-icons/fi';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, BarChart, Bar,
-  LineChart, Line
-} from 'recharts';
+import { FiDownload, FiArrowRight } from 'react-icons/fi';
+import { daysUntil, label } from '../../utils/format.js';
+import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import toast from 'react-hot-toast';
-import '../admin/AdminDashboard.css';
-import '../admin/Page.css';
-import './Consumer.css';
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const money = (n) => `PKR ${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+const day = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const TIP = { contentStyle: { border: '1px solid #D9DFDB', borderRadius: 8, boxShadow: 'none', fontSize: 13 }, cursor: { fill: '#F1F4F1' } };
+const AXIS = { axisLine: false, tickLine: false, tick: { fill: '#52616C', fontSize: 12 } };
+
+function ChartEmpty({ children }) {
+  return <div className="chart-empty" style={{ height: 240, display: 'grid', placeItems: 'center' }}>{children}</div>;
+}
+
+// Shows where your last bill's units sit among the tariff slabs, and what the next unit would cost.
+function SlabMeter({ units, slabs }) {
+  const finite = slabs.filter((s) => s.upTo != null);
+  const top = finite.length ? finite[finite.length - 1].upTo : units;
+  const scale = Math.max(top * 1.25, units * 1.1, 1);
+  let from = 0;
+  const segs = slabs.map((s) => {
+    const to = s.upTo == null ? scale : s.upTo;
+    const seg = { from, to, rate: s.rate, width: ((to - from) / scale) * 100 };
+    from = to;
+    return seg;
+  });
+  const current = segs.find((g) => units <= g.to) || segs[segs.length - 1];
+  const next = segs[segs.indexOf(current) + 1];
+  return (
+    <section className="card section-card slab">
+      <div className="section-header"><h3>Where your usage sits</h3><span className="chart-badge">last bill: {units} units</span></div>
+      <div className="slab-bar" role="img" aria-label={`${units} units, in the PKR ${current.rate} per unit slab`}>
+        {segs.map((g, i) => (
+          <div key={i} className={`slab-seg ${g === current ? 'on' : ''}`} style={{ width: `${g.width}%` }}>
+            <span>PKR {g.rate}</span>
+          </div>
+        ))}
+        <i className="slab-marker" style={{ left: `${Math.min((units / scale) * 100, 99.5)}%` }} />
+      </div>
+      <p className="cd-sub" style={{ marginTop: 10 }}>
+        You are in the <strong>PKR {current.rate}</strong> per unit slab.
+        {next ? <> The rate rises to <strong>PKR {next.rate}</strong> after {current.to} units, which is {Math.max(current.to - units, 0)} units away.</> : ' This is the highest slab.'}
+      </p>
+    </section>
+  );
+}
 
 export default function ConsumerDashboard() {
   const { user } = useAuth();
@@ -30,293 +59,193 @@ export default function ConsumerDashboard() {
   const [payments, setPayments] = useState([]);
   const [complaints, setComplaints] = useState([]);
   const [outages, setOutages] = useState([]);
+  const [tariff, setTariff] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true);
+  const load = useCallback(async () => {
     try {
       const profileRes = await consumerAPI.getProfile();
-      const profileData = profileRes.data.data;
-      setProfile(profileData);
-      
-      const cid = profileData._id;
-      
-      // Load other data in parallel, but handle individual failures
-      const results = await Promise.allSettled([
-        billAPI.getByConsumer(cid, { limit: 12 }),
-        paymentAPI.getByConsumer(cid, { limit: 6 }),
+      const p = profileRes.data.data;
+      setProfile(p);
+      // Each piece loads independently: one failing request must not blank the dashboard.
+      const [b, pay, c, o, t] = await Promise.allSettled([
+        billAPI.getByConsumer(p._id, { limit: 12 }),
+        paymentAPI.getByConsumer(p._id, { limit: 5 }),
         complaintAPI.getMy(),
-        outageAPI.getLive(),
+        outageAPI.list({ mine: true, when: 'current' }),
+        tariffAPI.getMine(),
       ]);
-      
-      if (results[0].status === 'fulfilled') setBills(results[0].value.data.data || []);
-      if (results[1].status === 'fulfilled') setPayments(results[1].value.data.data || []);
-      if (results[2].status === 'fulfilled') setComplaints(results[2].value.data.data || []);
-      if (results[3].status === 'fulfilled') setOutages(results[3].value.data.data || []);
-
+      if (b.status === 'fulfilled') setBills(b.value.data.data || []);
+      if (pay.status === 'fulfilled') setPayments(pay.value.data.data || []);
+      if (c.status === 'fulfilled') setComplaints(c.value.data.data || []);
+      if (o.status === 'fulfilled') setOutages(o.value.data.data || []);
+      if (t.status === 'fulfilled') setTariff(t.value.data.data);
     } catch (err) {
-      console.error('Dashboard Load Error:', err);
-      if (err.response?.status === 404) {
-        toast.error('Consumer profile not found. Please contact support.');
-      } else {
-        toast.error('Failed to load dashboard data. Please try again.');
-      }
+      toast.error(err.response?.status === 404
+        ? 'Consumer profile not found. Please contact support.'
+        : 'Could not load your dashboard. Please try again.');
     } finally {
       setLoading(false);
-      setRefreshing(false);
     }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
-  if (loading) {
-    return (
-      <div className="page-loading">
-        <div className="spinner" />
-        <p style={{ color: 'var(--text-muted)', fontSize: '.875rem' }}>Loading your dashboard...</p>
-      </div>
-    );
-  }
+  const downloadBill = async (bill) => {
+    try {
+      const res = await billAPI.download(bill._id);
+      const url = URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = url; a.download = `Bill_${bill.billNumber || bill._id}.pdf`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    } catch {
+      toast.error('Could not download the bill');
+    }
+  };
 
-  const pendingBills  = bills.filter((b) => b.status === 'pending');
-  const overdueBills  = bills.filter((b) => b.status === 'overdue');
-  const paidBills     = bills.filter((b) => b.status === 'paid');
-  const totalDue      = [...pendingBills, ...overdueBills].reduce((s, b) => s + (b.totalAmount || 0), 0);
-  const totalPaid     = payments.reduce((s, p) => s + (p.amount || 0), 0);
-  const latestBill    = bills[0];
-  const lastPayment   = payments[0];
-  const activeComplaints = complaints.filter(c => ['pending', 'assigned', 'in_progress'].includes(c.status));
+  if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
-  const chartData = [...bills].reverse().slice(-6).map((b) => ({
-    name: `${MONTHS[b.month - 1]}`,
-    Units: b.unitsConsumed || 0,
-    Amount: b.totalAmount || 0,
-  }));
+  // ── Everything below is derived from real records ──
+  const unpaid = bills.filter((b) => b.status === 'pending' || b.status === 'overdue');
+  const due = unpaid[0];
+  const totalDue = unpaid.reduce((s, b) => s + (b.totalAmount || 0), 0);
+  const latest = bills[0];
+  const dueLeft = due ? daysUntil(due.dueDate) : 0;
+  const dueText = !due ? '' : dueLeft > 1 ? `Due in ${dueLeft} days (${day(due.dueDate)})`
+    : dueLeft === 1 ? `Due tomorrow (${day(due.dueDate)})`
+    : dueLeft === 0 ? 'Due today'
+    : `${Math.abs(dueLeft)} day${dueLeft === -1 ? '' : 's'} overdue. Pay now to avoid further charges.`;
+  const previous = bills[1];
+  const change = latest && previous?.unitsConsumed
+    ? ((latest.unitsConsumed - previous.unitsConsumed) / previous.unitsConsumed) * 100 : null;
+  const lastPayment = payments[0];
+  const recent3 = bills.slice(0, 3);
+  const estimate = recent3.length ? recent3.reduce((s, b) => s + b.totalAmount, 0) / recent3.length : null;
+  const openComplaints = complaints.filter((c) => ['pending', 'assigned', 'in_progress'].includes(c.status)).length;
 
-  // Mock data for daily/peak charts if not available
-  const dailyUsageData = [
-    { name: 'Mon', usage: 12 }, { name: 'Tue', usage: 15 }, { name: 'Wed', usage: 10 },
-    { name: 'Thu', usage: 18 }, { name: 'Fri', usage: 14 }, { name: 'Sat', usage: 22 }, { name: 'Sun', usage: 20 }
-  ];
-
-  const peakUsageData = [
-    { hour: '00:00', usage: 5 }, { hour: '04:00', usage: 3 }, { hour: '08:00', usage: 12 },
-    { hour: '12:00', usage: 15 }, { hour: '16:00', usage: 18 }, { hour: '20:00', usage: 25 }, { hour: '23:00', usage: 10 }
-  ];
+  const monthly = [...bills].reverse().slice(-6).map((b) => ({ name: MONTHS[b.month - 1], units: b.unitsConsumed || 0 }));
+  const amounts = [...bills].reverse().slice(-6).map((b) => ({ name: MONTHS[b.month - 1], amount: Math.round(b.totalAmount || 0) }));
 
   return (
     <div className="dashboard">
-      {/* Header */}
-      <div className="dash-header">
+      <header className="page-header">
         <div>
-          <h1>Welcome back, {user?.name?.split(' ')[0]} 👋</h1>
-          <p>
-            Meter: <strong>{profile?.meterNumber}</strong> &nbsp;·&nbsp;
-            <Badge value={profile?.connectionType} /> &nbsp;·&nbsp;
-            <Badge value={profile?.status} />
-          </p>
+          <h1>Hello, {(user?.name || profile?.fullName || '').split(' ')[0]}</h1>
+          <p>Meter {profile?.meterNumber} · <span style={{ textTransform: 'capitalize' }}>{profile?.connectionType}</span> connection</p>
         </div>
-        <div className="header-actions">
-          <button className="btn btn--primary" onClick={() => navigate('/consumer/bills')}>
-            <FiDownload /> Download Bill
-          </button>
-          <button className={`refresh-btn ${refreshing ? 'spinning' : ''}`} onClick={() => load(true)} disabled={refreshing}>
-            <FiRefreshCw /> Refresh
-          </button>
-        </div>
-      </div>
+      </header>
 
-      {/* Quick Actions */}
-      <div className="quick-actions">
-        <button onClick={() => navigate('/consumer/bills')} className="qa-item">
-          <FiFileText /> <span>Pay Bill</span>
-        </button>
-        <button onClick={() => navigate('/consumer/complaints')} className="qa-item">
-          <FiMessageSquare /> <span>Register Complaint</span>
-        </button>
-        <button onClick={() => navigate('/consumer/analytics')} className="qa-item">
-          <FiActivity /> <span>Usage Analytics</span>
-        </button>
-        <button onClick={() => navigate('/consumer/services')} className="qa-item">
-          <FiPlus /> <span>New Connection</span>
-        </button>
-      </div>
-
-      {/* Overdue Alert */}
-      {overdueBills.length > 0 && (
-        <div className="alert-banner alert-banner--danger">
-          <FiAlertTriangle />
-          <div>
-            <strong>Overdue Bills!</strong> You have {overdueBills.length} overdue bill{overdueBills.length > 1 ? 's' : ''} with a late fee applied.
-          </div>
-          <button className="alert-action" onClick={() => navigate('/consumer/bills')}>Pay Now →</button>
-        </div>
-      )}
-
-      {/* Stats */}
-      <div className="stats-grid">
-        <StatCard title="Amount Due"     value={`PKR ${totalDue.toLocaleString()}`}  icon={<FiAlertTriangle />} color={totalDue > 0 ? 'red' : 'green'}   sub={`Due: ${latestBill ? new Date(latestBill.dueDate).toLocaleDateString() : 'N/A'}`} />
-        <StatCard title="Last Payment"   value={lastPayment ? `PKR ${lastPayment.amount.toLocaleString()}` : 'PKR 0'} icon={<FiCreditCard />}    color="green"  sub={lastPayment ? new Date(lastPayment.paymentDate).toLocaleDateString() : 'No payments yet'} />
-        <StatCard title="Units Consumed" value={`${latestBill?.unitsConsumed || 0} kWh`} icon={<FiActivity />}      color="purple" sub="Current month units" />
-        <StatCard title="Active Complaints" value={activeComplaints.length}          icon={<FiMessageSquare />} color="orange" sub="Issues being resolved" />
-      </div>
-
-      <div className="stats-grid" style={{ marginTop: '1.5rem' }}>
-        <StatCard title="Current Meter"  value={latestBill?.meterReading?.currentReading || 'N/A'} icon={<FiZap />} color="blue" sub="Last recorded reading" />
-        <StatCard title="Connection"     value={profile?.status?.toUpperCase() || 'ACTIVE'} icon={<FiActivity />} color="green" sub={profile?.connectionType || 'Residential'} />
-        <StatCard title="Next Bill Est." value={`PKR ${(latestBill?.totalAmount * 1.1 || 0).toFixed(0).toLocaleString()}`} icon={<FiTrendingUp />} color="indigo" sub="Based on current trend" />
-        <StatCard title="Due Date"       value={latestBill ? new Date(latestBill.dueDate).toLocaleDateString() : 'N/A'} icon={<FiClock />} color="red" sub="Pay before penalty" />
-      </div>
-
-      {/* Charts Grid */}
-      <div className="charts-grid">
-        {/* Monthly Consumption */}
-        <div className="chart-card">
-          <div className="chart-header">
-            <h3>Monthly Consumption</h3>
-            <span className="chart-badge yellow">kWh</span>
-          </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <AreaChart data={chartData}>
-              <defs>
-                <linearGradient id="consGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-              <Tooltip />
-              <Area type="monotone" dataKey="Units" stroke="#3b82f6" strokeWidth={2.5} fill="url(#consGrad)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Daily Usage */}
-        <div className="chart-card">
-          <div className="chart-header">
-            <h3>Daily Usage Trend</h3>
-            <span className="chart-badge green">Last 7 Days</span>
-          </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={dailyUsageData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} />
-              <Tooltip />
-              <Bar dataKey="usage" fill="#10b981" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Peak Hour Usage */}
-        <div className="chart-card">
-          <div className="chart-header">
-            <h3>Peak Hour Analysis</h3>
-            <span className="chart-badge orange">Usage vs Time</span>
-          </div>
-          <ResponsiveContainer width="100%" height={250}>
-            <LineChart data={peakUsageData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="hour" tick={{ fontSize: 11, fill: '#94a3b8' }} />
-              <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} />
-              <Tooltip />
-              <Line type="monotone" dataKey="usage" stroke="#f59e0b" strokeWidth={3} dot={{ r: 4 }} />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Load Shedding Schedule Widget */}
-        <div className="chart-card widget-card">
-          <div className="chart-header">
-            <h3>Load Shedding Schedule</h3>
-            <Badge value="Active" />
-          </div>
-          <div className="widget-content">
-            <div className="schedule-item">
-              <div className="time">08:00 - 09:00</div>
-              <div className="status outage">Outage</div>
-            </div>
-            <div className="schedule-item">
-              <div className="time">14:00 - 15:00</div>
-              <div className="status outage">Outage</div>
-            </div>
-            <div className="schedule-item">
-              <div className="time">20:00 - 21:00</div>
-              <div className="status outage">Outage</div>
-            </div>
-            <p className="widget-footer"><FiMapPin /> Area: {profile?.area || 'Your Region'}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="dashboard-row">
-        {/* Recent Payments Widget */}
-        <div className="section-card flex-1">
-          <div className="section-header">
-            <h3>Recent Payments</h3>
-            <button className="view-all-btn" onClick={() => navigate('/consumer/payments')}>View All <FiArrowRight /></button>
-          </div>
-          <div className="transactions-list">
-            {payments.slice(0, 3).map((p) => (
-              <div key={p._id} className="transaction-item">
-                <div className="txn-avatar"><FiCheckCircle /></div>
-                <div className="txn-info">
-                  <div className="txn-name">{p.bill ? `${MONTHS[p.bill.month - 1]} ${p.bill.year}` : 'Payment'}</div>
-                  <div className="txn-meta">{new Date(p.paymentDate).toLocaleDateString()}</div>
-                </div>
-                <div className="txn-amount">PKR {p.amount.toLocaleString()}</div>
+      <div className="cd-top">
+        <section className="card cd-bill">
+          <div className="cd-label">Amount due</div>
+          <div className="cd-amount">{money(totalDue)}</div>
+          {due ? (
+            <>
+              <p className="cd-sub">
+                Bill for {MONTHS[due.month - 1]} {due.year} · {due.unitsConsumed} kWh{' '}
+                <Badge value={due.status} />
+              </p>
+              <p className={`cd-sub cd-due ${dueLeft < 0 ? 'late' : dueLeft <= 3 ? 'soon' : ''}`}>{dueText}</p>
+              {unpaid.length > 1 && <p className="cd-sub">Includes {unpaid.length - 1} earlier unpaid bill{unpaid.length > 2 ? 's' : ''}.</p>}
+              <div className="cd-actions">
+                <button className="btn btn-primary" onClick={() => navigate('/consumer/bills')}>Pay now</button>
+                <button className="btn btn-secondary" onClick={() => downloadBill(due)}><FiDownload /> Download bill</button>
               </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recent Complaints Widget */}
-        <div className="section-card flex-1">
-          <div className="section-header">
-            <h3>Recent Complaints</h3>
-            <button className="view-all-btn" onClick={() => navigate('/consumer/complaints')}>View All <FiArrowRight /></button>
-          </div>
-          <div className="transactions-list">
-            {complaints.length === 0 ? <p className="empty-msg">No complaints registered</p> : 
-              complaints.slice(0, 3).map((c) => (
-              <div key={c._id} className="transaction-item">
-                <div className="txn-avatar orange"><FiMessageSquare /></div>
-                <div className="txn-info">
-                  <div className="txn-name">{c.title}</div>
-                  <div className="txn-meta">{c.category.replace(/_/g, ' ')} &bull; {new Date(c.createdAt).toLocaleDateString()}</div>
-                </div>
-                <Badge value={c.status} />
+            </>
+          ) : (
+            <>
+              <p className="cd-sub">{latest ? 'You are all paid up. Nothing is due right now.' : 'No bills have been generated for your meter yet.'}</p>
+              <div className="cd-actions">
+                <button className="btn btn-secondary" onClick={() => navigate('/consumer/bills')}>View bills</button>
               </div>
-            ))}
-          </div>
-        </div>
+            </>
+          )}
+        </section>
 
-        {/* Emergency Outage Alerts Widget */}
-        <div className="section-card flex-1">
+        <section className="card cd-glance">
+          <h3>This month at a glance</h3>
+          <dl>
+            <div><dt>Units used</dt><dd>{latest ? `${latest.unitsConsumed} kWh` : '—'}
+              {change !== null && <small className={change > 0 ? 'up' : 'down'}> {change > 0 ? '+' : ''}{change.toFixed(0)}% vs last month</small>}</dd></div>
+            <div><dt>Last payment</dt><dd>{lastPayment ? `${money(lastPayment.amount)}` : '—'}
+              {lastPayment && <small> {day(lastPayment.paymentDate || lastPayment.createdAt)}</small>}</dd></div>
+            <div><dt>Estimated next bill</dt><dd>{estimate !== null ? money(estimate) : '—'}
+              {estimate !== null && <small> average of your last {recent3.length}</small>}</dd></div>
+            <div><dt>Open complaints</dt><dd>{openComplaints}
+              {openComplaints > 0 && <button className="cd-link" onClick={() => navigate('/consumer/complaints')}>View</button>}</dd></div>
+          </dl>
+        </section>
+      </div>
+
+
+      {tariff && latest && <SlabMeter units={latest.unitsConsumed} slabs={tariff.slabs} />}
+
+      <div className="analytics-grid">
+        <section className="card chart-card">
+          <div className="chart-header"><h3>Monthly consumption</h3><span className="chart-badge">kWh</span></div>
+          {monthly.length === 0 ? <ChartEmpty>No bills yet.</ChartEmpty> : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={monthly} margin={{ left: -16 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3E8E4" />
+                <XAxis dataKey="name" {...AXIS} /><YAxis {...AXIS} />
+                <Tooltip {...TIP} formatter={(v) => [`${v} kWh`, 'Used']} />
+                <Bar dataKey="units" radius={[4, 4, 0, 0]}>
+                  {monthly.map((_, i) => <Cell key={i} fill={i === monthly.length - 1 ? '#E0A100' : '#0F6B73'} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+
+        <section className="card chart-card">
+          <div className="chart-header"><h3>Bill amount</h3><span className="chart-badge">PKR</span></div>
+          {amounts.length === 0 ? <ChartEmpty>No bills yet.</ChartEmpty> : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={amounts} margin={{ left: -8 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E3E8E4" />
+                <XAxis dataKey="name" {...AXIS} /><YAxis {...AXIS} />
+                <Tooltip {...TIP} formatter={(v) => [money(v), 'Bill']} />
+                <Bar dataKey="amount" fill="#0F6B73" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </section>
+      </div>
+
+      <div className="analytics-grid">
+        <section className="card section-card">
           <div className="section-header">
-            <h3>Emergency Alerts</h3>
+            <h3>Recent payments</h3>
+            <button className="view-all-btn" onClick={() => navigate('/consumer/payments')}>View all <FiArrowRight /></button>
           </div>
-          <div className="alerts-list">
-            {outages.length === 0 ? (
-              <div className="empty-msg">
-                <FiCheckCircle style={{ color: 'var(--success)', fontSize: '1.5rem', marginBottom: '.5rem' }} />
-                <p>No emergency outages reported in your area.</p>
-              </div>
-            ) : outages.map(o => (
-              <div key={o._id} className="alert-item danger">
-                <FiAlertTriangle />
-                <div className="alert-info">
-                  <div className="alert-title">{o.title}</div>
-                  <div className="alert-desc">{o.description}</div>
-                  <div className="alert-time">Restoration: {new Date(o.estimatedRestoration).toLocaleTimeString()}</div>
+          {payments.length === 0 ? <p className="empty-msg">No payments yet.</p> : payments.slice(0, 5).map((p) => (
+            <div className="transaction-item" key={p._id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <div style={{ fontWeight: 600 }}>{money(p.amount)}</div>
+                <div style={{ color: 'var(--muted)', fontSize: '.85rem', textTransform: 'capitalize' }}>
+                  {String(p.paymentMethod || '').replace('_', ' ')} · {day(p.paymentDate || p.createdAt)}
                 </div>
               </div>
-            ))}
+              <Badge value={p.status} />
+            </div>
+          ))}
+        </section>
+
+        <section className="card section-card">
+          <div className="section-header">
+            <h3>Power cuts in your area</h3>
+            <button className="view-all-btn" onClick={() => navigate('/consumer/outages')}>Schedule <FiArrowRight /></button>
           </div>
-        </div>
+          {outages.length === 0 ? <p className="empty-msg">No power cuts planned right now.</p> : outages.slice(0, 3).map((o) => (
+            <div className="transaction-item" key={o._id}>
+              <div className="row-between">
+                <div style={{ fontWeight: 600 }}>{day(o.date)}, {o.startTime} to {o.endTime}</div>
+                <Badge value={o.phase === 'active' ? 'Now' : 'Upcoming'} />
+              </div>
+              <div className="muted small" style={{ textTransform: 'capitalize' }}>{o.area} · {label(o.type)}{o.reason ? ` · ${o.reason}` : ''}</div>
+            </div>
+          ))}
+        </section>
       </div>
     </div>
   );
