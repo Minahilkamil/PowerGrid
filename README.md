@@ -2,9 +2,19 @@
 
 A full-stack **Electricity Management & Billing System** built with the MERN stack. It models how a utility company works: consumers view and pay bills, field employees record meter readings, and administrators manage tariffs, billing and reports.
 
-🔗 **Live demo:** _add your Vercel link here_  ·  **API health:** _add your Render link here_`/api/health`
+🔗 **Live demo:** https://powergrid-steel.vercel.app  ·  **API health:** https://powergrid-api.vercel.app/api/health
 
 > Payments are simulated (no real money or card data is processed). The first request after a period of inactivity may take ~30–50 seconds while the free-tier backend wakes up.
+
+## Demo accounts
+
+Try the app with these accounts (one per role):
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@demo.com` | `Demo@1234` |
+| Employee | `employee@demo.com` | `Demo@1234` |
+| Consumer | `consumer@demo.com` | `Demo@1234` |
 
 ## First admin account
 
@@ -49,7 +59,7 @@ npm run dev                              # frontend :5173, backend :5000
 ## Deployment
 
 - **Database:** MongoDB Atlas (free M0 cluster)
-- **Backend:** Render – root directory `backend`, build `npm install`, start `npm start`
+- **Backend:** Vercel – root directory `backend`, build `npm install`, start `npm start`
   Environment variables: `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET` (32+ chars), `CLIENT_URL` (the frontend URL), optional Cloudinary keys
 - **Frontend:** Vercel – root directory `client`, framework Vite
   Environment variable: `VITE_API_URL` (the backend URL)

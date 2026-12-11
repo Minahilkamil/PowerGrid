@@ -133,24 +133,6 @@ export default function EmployeesPage() {
           <h1>Employee Management</h1>
           <p>Verify staff applications and manage grid personnel</p>
         </div>
-        <button 
-          className="btn-add" 
-          onClick={() => {
-            console.log('Button clicked!');
-            setAddModal(true);
-          }}
-          style={{ 
-            background: 'linear-gradient(135deg, #0B5563, #0B5563)',
-            color: 'white',
-            padding: '12px 24px',
-            borderRadius: '10px',
-            border: 'none',
-            fontWeight: 'bold',
-            cursor: 'pointer'
-          }}
-        >
-          <FiPlus /> Add Staff
-        </button>
       </div>
 
       <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginBottom: '2rem' }}>

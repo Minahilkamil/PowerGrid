@@ -168,11 +168,6 @@ export default function ConsumerBillsPage() {
           <h1>Billing History</h1>
           <p>View, manage and pay your electricity bills</p>
         </div>
-        <div className="header-actions">
-          <button className="btn btn--outline" onClick={() => toast.success('Analytics report generated!')}>
-            <FiBarChart2 /> Analytics
-          </button>
-        </div>
       </div>
 
       {latestBill && latestBill.status !== 'paid' && (
@@ -379,7 +374,6 @@ export default function ConsumerBillsPage() {
 
             <div className="bd-actions">
               <button className="btn btn--outline" onClick={() => window.print()}><FiPrinter /> Print</button>
-              <button className="btn btn--outline" onClick={() => toast.success('Bill copy sent to email!')}><FiMail /> Email Copy</button>
               <button className="btn btn--primary" onClick={() => downloadPDF(selectedBill._id)}><FiDownload /> Download PDF</button>
             </div>
           </div>

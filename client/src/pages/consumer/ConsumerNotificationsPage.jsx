@@ -1,9 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { notificationAPI } from '../../services/api.js';
-import Badge from '../../components/Badge.jsx';
-import { FiBell, FiMail, FiMessageSquare, FiAlertTriangle, FiCheckCircle, FiTrash2, FiClock, FiZap } from 'react-icons/fi';
+import { FiBell, FiMail, FiMessageSquare, FiAlertTriangle, FiCheckCircle, FiClock, FiZap } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import './Consumer.css';
+
+// The server sends these types; the icon classes (bill, payment, outage, complaint, alert) already exist in Consumer.css.
+const ICONS = {
+  bill: { Icon: FiMail, cls: 'bill' },
+  payment: { Icon: FiCheckCircle, cls: 'payment' },
+  payment_reminder: { Icon: FiMail, cls: 'bill' },
+  outage: { Icon: FiZap, cls: 'outage' },
+  outage_alert: { Icon: FiZap, cls: 'outage' },
+  emergency: { Icon: FiAlertTriangle, cls: 'alert' },
+  complaint: { Icon: FiMessageSquare, cls: 'complaint' },
+  complaint_update: { Icon: FiMessageSquare, cls: 'complaint' },
+  alert: { Icon: FiAlertTriangle, cls: 'alert' },
+  account_alert: { Icon: FiBell, cls: 'default' },
+};
+
+const iconFor = (type) => {
+  const { Icon, cls } = ICONS[type] || { Icon: FiBell, cls: 'default' };
+  return <Icon className={`notif-icon ${cls}`} />;
+};
 
 export default function ConsumerNotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -11,50 +29,40 @@ export default function ConsumerNotificationsPage() {
   const [filter, setFilter] = useState('all');
 
   useEffect(() => {
-    loadData();
+    (async () => {
+      try {
+        const res = await notificationAPI.getAll({ limit: 50 });
+        setNotifications(res.data.data || []);
+      } catch (err) {
+        console.error(err);
+        toast.error('Failed to load notifications');
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
-
-  const loadData = async () => {
-    try {
-      const res = await notificationAPI.getAll();
-      setNotifications(res.data.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const markRead = async (id) => {
     try {
       await notificationAPI.markRead(id);
-      setNotifications(notifications.map(n => n._id === id ? { ...n, isRead: true } : n));
-    } catch (err) { console.error(err); }
+      setNotifications((list) => list.map((n) => (n._id === id ? { ...n, isRead: true } : n)));
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   const markAllRead = async () => {
     try {
       await notificationAPI.markAllRead();
-      setNotifications(notifications.map(n => ({ ...n, isRead: true })));
+      setNotifications((list) => list.map((n) => ({ ...n, isRead: true })));
       toast.success('All marked as read');
-    } catch (err) { console.error(err); }
-  };
-
-  const filtered = notifications.filter(n => {
-    if (filter === 'unread') return !n.isRead;
-    return true;
-  });
-
-  const getIcon = (type) => {
-    switch (type) {
-      case 'bill': return <FiMail className="notif-icon bill" />;
-      case 'payment': return <FiCheckCircle className="notif-icon payment" />;
-      case 'outage': return <FiZap className="notif-icon outage" />;
-      case 'complaint': return <FiMessageSquare className="notif-icon complaint" />;
-      case 'alert': return <FiAlertTriangle className="notif-icon alert" />;
-      default: return <FiBell className="notif-icon default" />;
+    } catch (err) {
+      toast.error('Could not mark all as read');
     }
   };
+
+  const unread = notifications.filter((n) => !n.isRead).length;
+  const filtered = filter === 'unread' ? notifications.filter((n) => !n.isRead) : notifications;
 
   if (loading) return <div className="page-loading"><div className="spinner" /></div>;
 
@@ -63,10 +71,12 @@ export default function ConsumerNotificationsPage() {
       <div className="page-header">
         <div>
           <h1>Notifications</h1>
-          <p>Stay updated with the latest alerts and announcements</p>
+          <p>Alerts and announcements about your account</p>
         </div>
         <div className="header-actions">
-          <button className="btn btn--outline" onClick={markAllRead}>Mark All as Read</button>
+          <button className="btn btn--outline" onClick={markAllRead} disabled={unread === 0}>
+            Mark all as read
+          </button>
         </div>
       </div>
 
@@ -74,25 +84,25 @@ export default function ConsumerNotificationsPage() {
         <div className="card stat-card-alt">
           <div className="sca-icon blue"><FiBell /></div>
           <div className="sca-info">
-            <label>Total Alerts</label>
+            <label>Total</label>
             <h3>{notifications.length}</h3>
-            <span>Communication log</span>
+            <span>Latest 50 shown</span>
           </div>
         </div>
         <div className="card stat-card-alt">
           <div className="sca-icon red"><FiAlertTriangle /></div>
           <div className="sca-info">
-            <label>Unread Messages</label>
-            <h3>{notifications.filter(n => !n.isRead).length}</h3>
-            <span className="text-danger">Action required</span>
+            <label>Unread</label>
+            <h3>{unread}</h3>
+            <span className={unread ? 'text-danger' : 'text-success'}>{unread ? 'Waiting for you' : 'All caught up'}</span>
           </div>
         </div>
         <div className="card stat-card-alt">
           <div className="sca-icon green"><FiCheckCircle /></div>
           <div className="sca-info">
-            <label>Read & Acknowledged</label>
-            <h3>{notifications.filter(n => n.isRead).length}</h3>
-            <span className="text-success">Up to date</span>
+            <label>Read</label>
+            <h3>{notifications.length - unread}</h3>
+            <span className="text-success">Acknowledged</span>
           </div>
         </div>
       </div>
@@ -100,44 +110,28 @@ export default function ConsumerNotificationsPage() {
       <div className="notif-container">
         <div className="notif-sidebar">
           <button className={`ns-item ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>
-            All Notifications <span className="count">{notifications.length}</span>
+            All <span className="count">{notifications.length}</span>
           </button>
           <button className={`ns-item ${filter === 'unread' ? 'active' : ''}`} onClick={() => setFilter('unread')}>
-            Unread <span className="count">{notifications.filter(n => !n.isRead).length}</span>
+            Unread <span className="count">{unread}</span>
           </button>
-          <div className="ns-divider" />
-          <div className="ns-preferences">
-            <h4>Channel Preferences</h4>
-            <div className="pref-item">
-              <span>SMS Alerts</span>
-              <div className="toggle active"></div>
-            </div>
-            <div className="pref-item">
-              <span>Email Reports</span>
-              <div className="toggle active"></div>
-            </div>
-            <div className="pref-item">
-              <span>Push Notifications</span>
-              <div className="toggle active"></div>
-            </div>
-          </div>
         </div>
 
         <div className="notif-list-card card">
           {filtered.length === 0 ? (
             <div className="empty-state">
               <FiBell className="empty-icon" />
-              <p>No notifications to show</p>
+              <p>{filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}</p>
             </div>
           ) : (
             <div className="notif-list">
-              {filtered.map(n => (
-                <div 
-                  key={n._id} 
+              {filtered.map((n) => (
+                <div
+                  key={n._id}
                   className={`notif-item ${n.isRead ? 'read' : 'unread'}`}
                   onClick={() => !n.isRead && markRead(n._id)}
                 >
-                  <div className="notif-icon-wrap">{getIcon(n.type)}</div>
+                  <div className="notif-icon-wrap">{iconFor(n.type)}</div>
                   <div className="notif-content">
                     <div className="notif-title-row">
                       <h4>{n.title}</h4>

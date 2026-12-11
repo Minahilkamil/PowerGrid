@@ -54,8 +54,14 @@ export const getNotifications = async (req, res, next) => {
 // @access  Private/Consumer
 export const markAsRead = async (req, res, next) => {
   try {
-    const notification = await Notification.findByIdAndUpdate(
-      req.params.id,
+    const consumerId = await getConsumerId(req);
+    if (!consumerId) {
+      return res.status(404).json({ success: false, message: 'Notification not found' });
+    }
+
+    // Scope by the owning consumer so a user can only mark their own notifications
+    const notification = await Notification.findOneAndUpdate(
+      { _id: req.params.id, consumer: consumerId },
       { isRead: true },
       { new: true }
     );

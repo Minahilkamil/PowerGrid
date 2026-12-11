@@ -65,9 +65,6 @@ export default function ConsumerServicesPage() {
     { key: 'type', label: 'Service Type', render: (r) => <span>{SERVICE_TYPES.find(t => t.id === r.type)?.label || r.type}</span> },
     { key: 'createdAt', label: 'Applied On', render: (r) => <span>{new Date(r.createdAt).toLocaleDateString()}</span> },
     { key: 'status', label: 'Status', render: (r) => <Badge value={r.status} /> },
-    { key: 'actions', label: 'Actions', render: (r) => (
-      <button className="btn btn--light btn--sm">Track Status</button>
-    )},
   ];
 
   return (

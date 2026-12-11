@@ -188,10 +188,7 @@ export default function ConsumersPage() {
         </div>
         <button 
           className="btn-add" 
-          onClick={() => {
-            console.log('Button clicked!');
-            setAddModal(true);
-          }}
+          onClick={() => setAddModal(true)}
           style={{ 
             background: 'linear-gradient(135deg, #0B5563, #0B5563)',
             color: 'white',
