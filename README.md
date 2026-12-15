@@ -66,6 +66,4 @@ npm run dev                             # frontend on :5173, backend on :5000
 | --- | --- |
 | `VITE_API_URL` | `https://your-backend-url` |
 
-## Screenshots
 
-<!-- add screenshots here -->
