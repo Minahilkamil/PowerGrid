@@ -3,7 +3,7 @@ import { serviceAPI, consumerAPI } from '../../services/api.js';
 import Table from '../../components/Table.jsx';
 import Badge from '../../components/Badge.jsx';
 import Modal from '../../components/Modal.jsx';
-import { FiPlus, FiFileText, FiUpload, FiCheckCircle, FiClock, FiActivity, FiUser, FiHome, FiArrowRight, FiZap } from 'react-icons/fi';
+import { FiPlus, FiFileText, FiUpload, FiCheckCircle, FiClock, FiActivity, FiUser, FiHome, FiArrowRight } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import './Consumer.css';
 
@@ -77,14 +77,6 @@ export default function ConsumerServicesPage() {
       </div>
 
       <div className="stats-grid">
-        <div className="card stat-card-alt">
-          <div className="sca-icon blue"><FiZap /></div>
-          <div className="sca-info">
-            <label>Active Connections</label>
-            <h3>1</h3>
-            <span>Standard Residential</span>
-          </div>
-        </div>
         <div className="card stat-card-alt">
           <div className="sca-icon purple"><FiClock /></div>
           <div className="sca-info">

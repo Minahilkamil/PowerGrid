@@ -10,10 +10,10 @@ A full-stack **electricity management and billing system** built with the MERN s
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Consumer | `consumer@demo.com` | `Demo@1234` |
-| Employee | `employee@demo.com` | `Demo@1234` |
+| Consumer | `demo.consumer@powergrid.demo` | `Demo@1234` |
+| Employee | `demo.employee@powergrid.demo` | `Demo@1234` |
 
-Demo data only. Payments are simulated.
+Demo data only. Payments are simulated. The demo accounts and data are created with `npm run demo-data` and removed with `npm run demo-data -- --remove`.
 
 ## Features
 
