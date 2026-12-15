@@ -15,6 +15,8 @@ A full-stack **electricity management and billing system** built with the MERN s
 
 Demo data only. Payments are simulated. The demo accounts and data are created with `npm run demo-data` and removed with `npm run demo-data -- --remove`.
 
+The admin panel (tariffs, complaints, load shedding, reports) is not public. Run `npm run create-admin` locally to try it.
+
 ## Features
 
 - Three roles with role-based access control (admin, employee, consumer), enforced on both the API and the UI.
@@ -43,6 +45,7 @@ npm run install:all
 
 cp backend/.env.example backend/.env   # then fill in the values below
 npm run create-admin                    # creates the first admin account
+npm run demo-data                       # optional: adds demo accounts and sample data
 npm run dev                             # frontend on :5173, backend on :5000
 ```
 
@@ -65,5 +68,3 @@ npm run dev                             # frontend on :5173, backend on :5000
 | Name | Value |
 | --- | --- |
 | `VITE_API_URL` | `https://your-backend-url` |
-
-
