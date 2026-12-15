@@ -6,6 +6,15 @@ A full-stack **electricity management and billing system** built with the MERN s
 
 > Payments are simulated. No real money or card data is processed.
 
+## Demo accounts
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Consumer | `consumer@demo.com` | `Demo@1234` |
+| Employee | `employee@demo.com` | `Demo@1234` |
+
+Demo data only. Payments are simulated.
+
 ## Features
 
 - Three roles with role-based access control (admin, employee, consumer), enforced on both the API and the UI.
