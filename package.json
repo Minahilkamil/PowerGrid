@@ -9,7 +9,8 @@
     "dev:backend": "npm run dev --prefix backend",
     "dev:client": "npm run dev --prefix client",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:client\"",
-    "create-admin": "npm run create-admin --prefix backend --"
+    "create-admin": "npm run create-admin --prefix backend --",
+    "demo-data": "npm run demo-data --prefix backend --"
   },
   "devDependencies": {
     "concurrently": "8.2.2"
